@@ -10,24 +10,28 @@ A transparent, click-through desktop lyrics overlay for Windows 10/11 built with
 
 <table>
   <tr>
-    <td align="center" width="50%">
+    <td align="center" width="100%">
       <img src="docs/overlay-transparent.png" alt="Overlay transparan" width="420" />
       <br />
       <sub>Overlay transparan / Transparent overlay</sub>
     </td>
-    <td align="center" width="50%">
+  </tr>
+  <tr>
+    <td align="center" width="100%">
       <img src="docs/overlay-controls.png" alt="Kontrol aktif" width="420" />
       <br />
       <sub>Kontrol aktif / Active controls</sub>
     </td>
   </tr>
   <tr>
-    <td align="center" width="50%">
+    <td align="center" width="100%">
       <img src="docs/settings.png" alt="Pengaturan Lyrix" width="260" />
       <br />
       <sub>Pengaturan / Settings</sub>
     </td>
-    <td align="center" width="50%">
+  </tr>
+  <tr>
+    <td align="center" width="100%">
       <img src="docs/taskbar-hover.png" alt="Hover taskbar" width="232" />
       <br />
       <sub>Hover taskbar / Taskbar hover</sub>
