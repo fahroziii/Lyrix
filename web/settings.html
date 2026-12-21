@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<style>
+  :root {
+    --active: #e2832b;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100vw; height: 100vh;
+    background: #1e1e1e;
+    color: #fff;
+    font-family: 'Segoe UI', sans-serif;
+    font-size: 9.5pt;
+    overflow: hidden;
+    user-select: none;
+  }
+  #dlg {
+    width: 100%; height: 100%;
+    border: 1px solid #444;
+    display: flex;
+    flex-direction: column;
+  }
+  #titlebar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: #252525;
+    border-bottom: 1px solid #3a3a3a;
+    cursor: grab;
+  }
+  #titlebar:active { cursor: grabbing; }
+  #titlebar-title {
+    font-weight: 700;
+    color: var(--active);
+    font-size: 10pt;
+  }
+  #btn-win-close {
+    width: 24px; height: 24px;
+    border: none;
+    background: transparent;
+    color: #aaa;
+    cursor: pointer;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #btn-win-close:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  #body {
+    flex: 1;
+    min-height: 0;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tabs { display: flex; flex-shrink: 0; border-bottom: 1px solid #444; }
+  .tab-btn {
+    flex: 1; padding: 7px 6px;
+    border: none; background: #2c2c2c; color: #aaa;
+    cursor: pointer; font-weight: 600;
+  }
+  .tab-btn.active { background: var(--active); color: #000; }
+  .tab-pane {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-top: 4px;
+  }
+  .tab-pane.active { display: flex; }
+  .field-label { font-size: 9pt; color: #ddd; margin-bottom: 4px; }
+  select, input[type="text"] {
+    width: 100%; padding: 6px 8px;
+    background: #2c2c2c; color: #fff;
+    border: 1px solid #555; border-radius: 4px;
+    font-size: 9pt;
+  }
+  .size-row { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .size-btn {
+    width: 38px; height: 36px; border: 1px solid #555; border-radius: 5px;
+    background: #333; color: #fff; font-size: 14pt; cursor: pointer;
+  }
+  .size-btn:hover { background: #444; }
+  .size-val { font-size: 17pt; font-weight: 700; color: var(--active); min-width: 36px; text-align: center; }
+  .color-row { display: flex; align-items: center; justify-content: space-between; }
+  input[type="color"] { width: 52px; height: 26px; border: 1px solid #555; background: transparent; cursor: pointer; }
+  .help-text { color: #aaa; font-size: 8pt; line-height: 1.35; }
+  .about-card {
+    background: #252525;
+    border: 1px solid #3a3a3a;
+    border-radius: 6px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .about-name { font-size: 13pt; font-weight: 700; color: var(--active); }
+  .about-meta { color: #ccc; font-size: 8.5pt; line-height: 1.4; }
+  .about-link-btn {
+    align-self: flex-start;
+    margin-top: 4px;
+    padding: 6px 12px;
+    border-radius: 5px;
+    border: 1px solid var(--active);
+    background: transparent;
+    color: var(--active);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 8.5pt;
+  }
+  .about-link-btn:hover { background: var(--active); color: #000; }
+  .dlg-actions {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #222;
+    border-top: 1px solid #3a3a3a;
+  }
+  .dlg-btn {
+    padding: 6px 16px; border-radius: 5px; border: 1px solid #555;
+    background: #333; color: #fff; cursor: pointer; font-weight: 600;
+  }
+  .dlg-btn:hover { background: #3f3f3f; }
+  .dlg-btn.primary { background: var(--active); color: #000; border: none; }
+</style>
+</head>
+<body>
+<div id="dlg">
+  <div id="titlebar">
+    <span id="titlebar-title">Pengaturan Lyrix</span>
+    <button id="btn-win-close" title="Tutup">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div id="body">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tampilan">Tampilan</button>
+      <button class="tab-btn" data-tab="warna">Warna</button>
+      <button class="tab-btn" data-tab="lirik">Lirik</button>
+      <button class="tab-btn" data-tab="about">About</button>
+    </div>
+
+    <div class="tab-pane active" id="pane-tampilan">
+      <div>
+        <div class="field-label">Jenis Font:</div>
+        <select id="set-font"></select>
+      </div>
+      <div>
+        <div class="field-label">Ukuran Font:</div>
+        <div class="size-row">
+          <button class="size-btn" id="set-size-dec">-</button>
+          <span class="size-val" id="set-size-val">12</span>
+          <button class="size-btn" id="set-size-inc">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-pane" id="pane-warna">
+      <div class="color-row"><span>Lirik Aktif:</span><input type="color" id="set-col-active" /></div>
+      <div class="color-row"><span>Lirik Pasif:</span><input type="color" id="set-col-passive" /></div>
+      <div class="color-row">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="set-stroke-enabled" /> Aktifkan Garis Tepi
+        </label>
+        <input type="color" id="set-col-stroke" />
+      </div>
+      <button class="dlg-btn" id="btn-reset-colors" style="align-self:flex-start;">Reset Warna Default</button>
+    </div>
+
+    <div class="tab-pane" id="pane-lirik">
+      <div>
+        <div class="field-label">Teks Roman (Jepang / Korea / dll):</div>
+        <select id="set-roman">
+          <option value="below">Tampilkan di bawah lirik asli</option>
+          <option value="only">Teks Roman saja</option>
+          <option value="off">Nonaktif</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label">Mode Dengarkan Audio (Kompilasi YouTube / Live):</div>
+        <select id="set-listen-mode">
+          <option value="auto">Otomatis (video panjang / lirik tak ketemu)</option>
+          <option value="force">Selalu Dengarkan Audio Sistem</option>
+          <option value="off">Nonaktif</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label">Better Lyrics API Key (Opsional):</div>
+        <input type="text" id="set-apikey" placeholder="Kosong = gratis untuk lagu yang sudah ter-cache" />
+      </div>
+      <div class="help-text">Jika kosong, lagu yang belum di-cache otomatis fallback ke LyricsPlus / LRCLIB.</div>
+    </div>
+
+    <div class="tab-pane" id="pane-about">
+      <div class="about-card">
+        <div class="about-name">Lyrix v1.0.0</div>
+        <div class="about-meta">Overlay lirik desktop melayang untuk Windows 10/11 (Go + WebView2).</div>
+        <div class="about-meta">Sumber lirik: LyricsPlus, BetterLyrics, LRCLIB.</div>
+      </div>
+      <div class="about-card">
+        <div class="field-label" style="margin-bottom:0;">Kritik dan saran:</div>
+        <div class="about-meta">https://www.threads.com/@komarnarsibi</div>
+        <button class="about-link-btn" id="btn-threads-link">Buka Threads @komarnarsibi</button>
+      </div>
+    </div>
+  </div>
+  <div class="dlg-actions">
+    <button class="dlg-btn" id="dlg-cancel">Batal</button>
+    <button class="dlg-btn primary" id="dlg-save">Simpan</button>
+  </div>
+</div>
+
+<script>
+let s = {
+  font_family: "Segoe UI",
+  font_size: 12,
+  color_active: "#e2832b",
+  color_passive: "#ffffff",
+  color_stroke: "#000000",
+  stroke_enabled: false,
+  roman_mode: "below",
+  audio_listen_mode: "auto",
+  betterlyrics_api_key: ""
+};
+
+function escHtml(txt) {
+  return (txt || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function applyAccent(col) {
+  document.documentElement.style.setProperty("--active", col || "#e2832b");
+}
+
+function populate(cfg) {
+  document.getElementById("set-font").value = cfg.font_family;
+  document.getElementById("set-size-val").textContent = cfg.font_size;
+  document.getElementById("set-col-active").value = cfg.color_active;
+  document.getElementById("set-col-passive").value = cfg.color_passive;
+  document.getElementById("set-col-stroke").value = cfg.color_stroke;
+  document.getElementById("set-stroke-enabled").checked = !!cfg.stroke_enabled;
+  document.getElementById("set-roman").value = cfg.roman_mode || "below";
+  document.getElementById("set-listen-mode").value = cfg.audio_listen_mode || "auto";
+  document.getElementById("set-apikey").value = cfg.betterlyrics_api_key || "";
+  applyAccent(cfg.color_active);
+}
+
+function pushPreview() {
+  applyAccent(s.color_active);
+  window.previewSettings && window.previewSettings(s);
+}
+
+document.getElementById("titlebar").addEventListener("mousedown", (e) => {
+  if (e.button === 0 && !e.target.closest("button")) {
+    window.startSettingsDrag && window.startSettingsDrag();
+  }
+});
+document.getElementById("btn-win-close").addEventListener("click", () => window.cancelSettings());
+document.getElementById("dlg-cancel").addEventListener("click", () => window.cancelSettings());
+document.getElementById("dlg-save").addEventListener("click", () => {
+  s.roman_mode = document.getElementById("set-roman").value;
+  s.audio_listen_mode = document.getElementById("set-listen-mode").value;
+  s.betterlyrics_api_key = document.getElementById("set-apikey").value.trim();
+  window.commitSettings(s);
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") window.cancelSettings();
+});
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("pane-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+document.getElementById("set-font").addEventListener("change", (e) => {
+  s.font_family = e.target.value;
+  pushPreview();
+});
+document.getElementById("set-size-dec").addEventListener("click", () => {
+  s.font_size = Math.max(8, s.font_size - 1);
+  document.getElementById("set-size-val").textContent = s.font_size;
+  pushPreview();
+});
+document.getElementById("set-size-inc").addEventListener("click", () => {
+  s.font_size = Math.min(48, s.font_size + 1);
+  document.getElementById("set-size-val").textContent = s.font_size;
+  pushPreview();
+});
+["active", "passive", "stroke"].forEach(k => {
+  document.getElementById("set-col-" + k).addEventListener("input", (e) => {
+    s["color_" + k] = e.target.value;
+    pushPreview();
+  });
+});
+document.getElementById("set-stroke-enabled").addEventListener("change", (e) => {
+  s.stroke_enabled = e.target.checked;
+  pushPreview();
+});
+document.getElementById("set-roman").addEventListener("change", (e) => {
+  s.roman_mode = e.target.value;
+  pushPreview();
+});
+document.getElementById("set-listen-mode").addEventListener("change", (e) => {
+  s.audio_listen_mode = e.target.value;
+  pushPreview();
+});
+document.getElementById("btn-reset-colors").addEventListener("click", () => {
+  s.color_active = "#e2832b";
+  s.color_passive = "#ffffff";
+  s.color_stroke = "#000000";
+  s.stroke_enabled = false;
+  populate(s);
+  pushPreview();
+});
+document.getElementById("btn-threads-link").addEventListener("click", () => {
+  window.openExternalURL && window.openExternalURL("https://www.threads.com/@komarnarsibi");
+});
+
+window.addEventListener("DOMContentLoaded", async () => {
+  const init = await window.getSettingsInit();
+  if (init && init.fonts) {
+    const sel = document.getElementById("set-font");
+    sel.innerHTML = init.fonts.map(f => `<option value="${escHtml(f)}">${escHtml(f)}</option>`).join("");
+  }
+  if (init && init.settings) {
+    s = { ...s, ...init.settings };
+    populate(s);
+  }
+});
+</script>
+</body>
+</html>

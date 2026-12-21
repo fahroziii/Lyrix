@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<style>
+  :root {
+    --active: #e2832b;
+    --passive: #ffffff;
+    --stroke: #000000;
+    --font-family: 'Segoe UI';
+    --font-size: 12pt;
+    --active-bg: rgba(226, 131, 43, 0.2);
+    --active-btn: rgba(226, 131, 43, 0.85);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100vw; height: 100vh;
+    background: transparent !important;
+    overflow: hidden;
+    user-select: none;
+    font-family: 'Segoe UI', sans-serif;
+  }
+  #main-container {
+    width: 100%; height: 100%;
+    padding: 12px 15px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 15px;
+    border: 1px solid transparent;
+    background: transparent;
+    position: relative;
+  }
+  body.active #main-container {
+    background: rgba(24, 24, 24, 0.95);
+    border-color: var(--active);
+  }
+  #header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+    cursor: grab;
+  }
+  body.active #header {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #top-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .icon-btn {
+    width: 26px; height: 26px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px;
+    border-radius: 6px;
+    color: var(--active);
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.08); }
+  #info-label {
+    flex: 1;
+    text-align: center;
+    color: #ffffff;
+    font-size: 10pt;
+    line-height: 1.25;
+    padding: 0 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #info-title { color: var(--active); font-weight: 700; }
+  #info-artist { color: #e5e5e5; font-size: 9.5pt; }
+  #action-pills {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .pill-btn {
+    padding: 4px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--active);
+    background: transparent;
+    color: var(--active);
+    font-size: 8.5pt;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .pill-btn:hover { background: var(--active-bg); color: #ffffff; }
+  .pill-btn.on { background: var(--active-btn); color: #000000; font-weight: 700; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+  .pill-btn.scanning { animation: pulse 1.1s infinite; }
+  #offset-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .offset-btn {
+    width: 82px;
+    padding: 4px 6px;
+    border: none;
+    border-radius: 4px;
+    background: var(--active-btn);
+    color: #000000;
+    font-weight: 700;
+    font-size: 9pt;
+    cursor: pointer;
+  }
+  .offset-btn:hover { background: var(--active); }
+  #offset-lbl {
+    color: #dddddd;
+    font-weight: 700;
+    font-size: 9.5pt;
+    min-width: 86px;
+    text-align: center;
+  }
+  #controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .media-btn {
+    width: 32px; height: 32px;
+    border: none;
+    background: transparent;
+    color: var(--active);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+  }
+  .media-btn:hover { background: rgba(255,255,255,0.08); }
+
+  #lyrics-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4px 6px;
+    overflow: hidden;
+    font-family: var(--font-family), 'Segoe UI', sans-serif;
+    font-size: calc(var(--font-size) + 3pt);
+    font-weight: 700;
+    line-height: 1.32;
+    cursor: default;
+  }
+  body.active #lyrics-area { cursor: grab; }
+  body:not(.active) .lyric-line,
+  body:not(.active) .status-msg { cursor: pointer; }
+  .lyric-line {
+    width: 100%;
+    text-align: center;
+    margin: 2px 0;
+  }
+  .lyric-line.roman {
+    font-size: max(9pt, calc(var(--font-size) + 0pt));
+    font-weight: 500;
+    margin-top: 0;
+    margin-bottom: 4px;
+  }
+  .lyric-line.credit {
+    font-size: 0.52em;
+    font-weight: 500;
+    opacity: 0.72;
+    letter-spacing: 0.02em;
+    margin-top: 2px;
+  }
+  .word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .syl {
+    position: relative;
+    display: inline-block;
+    white-space: pre;
+  }
+  .syl-base {
+    display: inline-block;
+    color: var(--passive);
+    text-shadow: none;
+  }
+  .syl-fill {
+    position: absolute;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    display: inline-block;
+    white-space: pre;
+    color: var(--active);
+    pointer-events: none;
+    clip-path: inset(0 100% 0 0);
+    will-change: clip-path;
+  }
+  .status-msg {
+    color: var(--active);
+    text-shadow: none;
+  }
+  body.has-stroke:not(.active) .syl-base,
+  body.has-stroke:not(.active) .status-msg {
+    text-shadow:
+      1.5px 0 0 var(--stroke),
+      -1.5px 0 0 var(--stroke),
+      0 1.5px 0 var(--stroke),
+      0 -1.5px 0 var(--stroke),
+      1px 1px 0 var(--stroke),
+      -1px -1px 0 var(--stroke),
+      1px -1px 0 var(--stroke),
+      -1px 1px 0 var(--stroke);
+  }
+
+  .grip {
+    position: absolute;
+    bottom: 2px;
+    width: 16px; height: 16px;
+    display: none;
+    opacity: 0.5;
+  }
+  body.active .grip { display: block; }
+  #grip-sw { left: 2px; cursor: nesw-resize; }
+  #grip-se { right: 2px; cursor: nwse-resize; }
+  #grip-sw::after {
+    content: ""; position: absolute; left: 4px; bottom: 4px;
+    width: 8px; height: 8px;
+    border-left: 2px solid var(--active); border-bottom: 2px solid var(--active);
+  }
+  #grip-se::after {
+    content: ""; position: absolute; right: 4px; bottom: 4px;
+    width: 8px; height: 8px;
+    border-right: 2px solid var(--active); border-bottom: 2px solid var(--active);
+  }
+</style>
+</head>
+<body>
+<div id="main-container">
+  <div id="header">
+    <div id="top-row">
+      <button class="icon-btn" id="btn-settings" title="Pengaturan">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <div id="info-label"><span id="info-title">Menunggu media...</span></div>
+      <button class="icon-btn" id="btn-close" title="Tutup">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="action-pills">
+      <button class="pill-btn" id="open-lrc-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Open .lrc
+      </button>
+      <button class="pill-btn" id="listen-btn" title="Dengarkan audio sistem (untuk kompilasi YouTube / radio)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+        <span id="listen-lbl">Dengarkan</span>
+      </button>
+    </div>
+    <div id="offset-row">
+      <button class="offset-btn" id="btn-faster">Cepat (-)</button>
+      <span id="offset-lbl">Offset: -0.5s</span>
+      <button class="offset-btn" id="btn-slower">Lambat (+)</button>
+    </div>
+    <div id="controls-row">
+      <button class="media-btn" id="btn-prev" title="Sebelumnya">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+      </button>
+      <button class="media-btn" id="btn-play" title="Putar / Jeda"></button>
+      <button class="media-btn" id="btn-next" title="Selanjutnya">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="lyrics-area"></div>
+  <div class="grip" id="grip-sw"></div>
+  <div class="grip" id="grip-se"></div>
+</div>
+
+<script>
+const SVG_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+const SVG_PAUSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+
+let state = {
+  hasSession: false,
+  isPlaying: false,
+  title: "",
+  artist: "",
+  songId: "",
+  syncPos: 0,
+  syncTs: 0,
+  latency: 2.5,
+  offset: -0.5,
+  rawLrc: "",
+  romanMap: {},
+  lrcData: [],
+  curIndex: -1,
+  renderedIndex: -99,
+  settings: {
+    font_family: "Segoe UI",
+    font_size: 12,
+    color_active: "#e2832b",
+    color_passive: "#ffffff",
+    color_stroke: "#000000",
+    stroke_enabled: false,
+    roman_mode: "below",
+    audio_listen_mode: "auto",
+    betterlyrics_api_key: ""
+  },
+  source: "",
+  listening: false,
+  listenMode: "auto",
+  origSettings: null,
+  statusText: ""
+};
+
+function hexToRgba(hex, alpha) {
+  const c = (hex || "#e2832b").replace("#", "");
+  if (c.length !== 6) return `rgba(226,131,43,${alpha})`;
+  const r = parseInt(c.slice(0,2), 16), g = parseInt(c.slice(2,4), 16), b = parseInt(c.slice(4,6), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function applyVisual(s) {
+  const root = document.documentElement.style;
+  root.setProperty("--active", s.color_active);
+  root.setProperty("--passive", s.color_passive);
+  root.setProperty("--stroke", s.color_stroke);
+  root.setProperty("--font-family", `'${s.font_family}'`);
+  root.setProperty("--font-size", `${s.font_size}pt`);
+  root.setProperty("--active-bg", hexToRgba(s.color_active, 0.2));
+  root.setProperty("--active-btn", hexToRgba(s.color_active, 0.85));
+  document.body.classList.toggle("has-stroke", !!s.stroke_enabled);
+  requestAnimationFrame(reportHitRects);
+}
+
+function updateHeaderInfo() {
+  const lbl = document.getElementById("info-label");
+  if (!state.hasSession) {
+    lbl.innerHTML = '<span style="color:orange;">Tidak ada media</span>';
+  } else if (state.statusText === "LISTENING") {
+    const sub = state.listening ? "Mengenali lagu yang diputar" : "Putar musik / klik untuk deteksi";
+    lbl.innerHTML = `<span style="color:var(--active);font-weight:700;">${escHtml(state.title || "Mendengarkan audio...")}</span><br><span style="font-size:8.5pt;color:#aaa;">${sub}</span>`;
+  } else if (state.statusText === "SEARCHING") {
+    lbl.innerHTML = `<span style="color:yellow;">Mencari lirik...</span><br><span style="font-size:8.5pt;color:#aaa;">${escHtml(state.title)}</span>`;
+  } else if (state.statusText === "AD") {
+    lbl.innerHTML = 'Sedang Iklan...';
+  } else {
+    const tag = state.source === "audio" ? ' <span style="font-size:8pt;color:var(--active);">(Audio)</span>' : '';
+    lbl.innerHTML = `<span id="info-title">${escHtml(state.title)}</span><br><span id="info-artist">${escHtml(state.artist)}${tag}</span>`;
+  }
+  const lbtn = document.getElementById("listen-btn");
+  const llbl = document.getElementById("listen-lbl");
+  if (lbtn && llbl) {
+    const isForce = (state.listenMode === "force");
+    lbtn.classList.toggle("on", isForce || state.source === "audio");
+    lbtn.classList.toggle("scanning", !!state.listening);
+    llbl.textContent = state.listening ? "Mendengar..." : (isForce ? "Dengarkan: ON" : "Dengarkan");
+  }
+  document.getElementById("btn-play").innerHTML = state.isPlaying ? SVG_PAUSE : SVG_PLAY;
+  const sign = state.offset >= 0 ? "+" : "";
+  document.getElementById("offset-lbl").textContent = `Offset: ${sign}${state.offset.toFixed(1)}s`;
+}
+
+function escHtml(s) {
+  return (s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function parseLrc(lrcText, romanMap, romanMode) {
+  if (!lrcText) return [];
+  let credit = "";
+  const byMatch = lrcText.match(/^\[by:([^\]]+)\]/im);
+  if (byMatch) credit = byMatch[1].trim();
+  const lineRe = /^\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/;
+  const wordRe = /<(\d{2}):(\d{2})\.(\d{2,3})>/g;
+  const raw = [];
+  const breaks = [];
+
+  for (const ln of lrcText.split(/\r?\n/)) {
+    const m = lineRe.exec(ln);
+    if (!m) continue;
+    const total = parseInt(m[1],10)*60 + parseInt(m[2],10) + (m[3].length===2 ? parseInt(m[3],10)/100 : parseInt(m[3],10)/1000);
+    const text = m[4];
+    wordRe.lastIndex = 0;
+    const tags = [...text.matchAll(wordRe)];
+    if (tags.length > 0) {
+      const tokens = [];
+      if (tags[0].index > 0) {
+        const pre = text.slice(0, tags[0].index);
+        if (pre.trim()) tokens.push({ time: null, end: null, text: pre });
+      }
+      for (let i = 0; i < tags.length; i++) {
+        const tm = tags[i];
+        const wt = parseInt(tm[1],10)*60 + parseInt(tm[2],10) + (tm[3].length===2 ? parseInt(tm[3],10)/100 : parseInt(tm[3],10)/1000);
+        const segEnd = (i + 1 < tags.length) ? tags[i+1].index : text.length;
+        const seg = text.slice(tm.index + tm[0].length, segEnd);
+        if (seg) {
+          tokens.push({ time: wt, end: null, text: seg });
+        } else if (i === tags.length - 1 && tokens.length > 0 && tokens[tokens.length-1].end === null) {
+          tokens[tokens.length-1].end = wt;
+        }
+      }
+      const clean = text.replace(wordRe, "").trim();
+      if (clean && tokens.length > 0) {
+        raw.push({ time: total, text: clean, tokens, isWordLevel: true });
+      } else {
+        breaks.push(total);
+      }
+    } else {
+      const clean = text.trim();
+      if (clean) {
+        raw.push({ time: total, text: clean, tokens: [{ time: total, end: total, text: clean }], isWordLevel: false });
+      } else {
+        breaks.push(total);
+      }
+    }
+  }
+
+  raw.sort((a,b) => a.time - b.time);
+  breaks.sort((a,b) => a - b);
+  const rmap = romanMap || {};
+
+  for (let i = 0; i < raw.length; i++) {
+    const it = raw[i];
+    const nextT = (i + 1 < raw.length) ? raw[i+1].time : it.time + 5.0;
+    if (it.isWordLevel) {
+      for (let k = 0; k < it.tokens.length; k++) {
+        const tok = it.tokens[k];
+        if (tok.end === null) {
+          if (k + 1 < it.tokens.length && it.tokens[k+1].time !== null) {
+            tok.end = it.tokens[k+1].time;
+          } else if (tok.time !== null) {
+            tok.end = (nextT > tok.time) ? Math.min(tok.time + 0.8, nextT) : (tok.time + 0.8);
+          }
+        }
+      }
+      it.endTime = Math.max(...it.tokens.map(t => t.end ?? t.time ?? it.time));
+    } else {
+      let nextEnd = nextT;
+      for (const b of breaks) {
+        if (b > it.time && b < nextEnd) {
+          nextEnd = b;
+          break;
+        }
+      }
+      const gap = Math.max(0.4, nextEnd - it.time);
+      const maxNatural = Math.max(1.6, Math.min(6.5, it.text.length * 0.14));
+      const lineDur = Math.max(0.4, Math.min(gap * 0.92, maxNatural));
+      const words = it.text.match(/\S+\s*/g) || [it.text];
+      const totalChars = words.reduce((acc, w) => acc + Math.max(1, w.trim().length), 0) || 1;
+      let cursor = it.time;
+      it.tokens = words.map((w) => {
+        const share = (Math.max(1, w.trim().length) / totalChars) * lineDur;
+        const t0 = cursor;
+        cursor += share;
+        return { time: t0, end: cursor, text: w };
+      });
+      it.endTime = it.time + lineDur;
+    }
+
+    const rom = rmap[it.text];
+    if (romanMode === "only" && rom) {
+      it.renderLines = [{ tokens: [{ time: it.time, end: it.endTime, text: rom }], isRoman: false }];
+    } else if (romanMode === "below" && rom) {
+      it.renderLines = [
+        { tokens: it.tokens, isRoman: false },
+        { tokens: [{ time: it.time, end: it.endTime, text: rom }], isRoman: true }
+      ];
+    } else {
+      it.renderLines = [{ tokens: it.tokens, isRoman: false }];
+    }
+  }
+
+  const grouped = [];
+  let i = 0;
+  while (i < raw.length) {
+    const curr = raw[i];
+    if (i + 1 < raw.length && (raw[i+1].time - curr.time < 10.0)) {
+      const nxt = raw[i+1];
+      grouped.push({
+        time: curr.time,
+        endTime: Math.max(curr.endTime, nxt.endTime),
+        lines: curr.renderLines.concat(nxt.renderLines),
+        isWordLevel: curr.isWordLevel || nxt.isWordLevel
+      });
+      i += 2;
+    } else {
+      grouped.push({
+        time: curr.time,
+        endTime: curr.endTime,
+        lines: curr.renderLines,
+        isWordLevel: curr.isWordLevel
+      });
+      i += 1;
+    }
+  }
+  if (grouped.length > 0 && credit) {
+    const lastEnd = grouped[grouped.length - 1].endTime;
+    grouped.push({
+      time: lastEnd + 1.2,
+      endTime: lastEnd + 999,
+      lines: [{ tokens: [{ time: lastEnd + 1.2, end: lastEnd + 1.2, text: "Lyrics via " + credit }], isRoman: false, isCredit: true }],
+      isWordLevel: false
+    });
+  }
+  return grouped;
+}
+
+let activeFillRefs = [];
+
+function renderEntry(entry) {
+  const area = document.getElementById("lyrics-area");
+  area.innerHTML = "";
+  activeFillRefs = [];
+  if (!entry) return;
+
+  for (const ln of entry.lines) {
+    const div = document.createElement("div");
+    div.className = "lyric-line" + (ln.isRoman ? " roman" : "") + (ln.isCredit ? " credit" : "");
+
+    // Group syllable tokens into atomic .word spans so wrapping never splits words
+    const chunks = [];
+    let cur = [];
+    for (const tok of ln.tokens) {
+      if (!tok.text) continue;
+      cur.push(tok);
+      if (/\s$/.test(tok.text)) {
+        chunks.push(cur);
+        cur = [];
+      }
+    }
+    if (cur.length) chunks.push(cur);
+
+    for (const ch of chunks) {
+      const wSpan = document.createElement("span");
+      wSpan.className = "word";
+      for (const tok of ch) {
+        const syl = document.createElement("span");
+        syl.className = "syl";
+        const base = document.createElement("span");
+        base.className = "syl-base";
+        base.textContent = tok.text;
+        const fill = document.createElement("span");
+        fill.className = "syl-fill";
+        fill.textContent = tok.text;
+        syl.appendChild(base);
+        syl.appendChild(fill);
+        wSpan.appendChild(syl);
+        activeFillRefs.push({ el: fill, start: tok.time, end: tok.end ?? tok.time });
+      }
+      div.appendChild(wSpan);
+    }
+    area.appendChild(div);
+  }
+  requestAnimationFrame(reportHitRects);
+}
+
+function showStatusMessage(msg) {
+  const area = document.getElementById("lyrics-area");
+  activeFillRefs = [];
+  area.innerHTML = `<div class="status-msg">${escHtml(msg)}</div>`;
+  requestAnimationFrame(reportHitRects);
+}
+
+let lastHitKey = "";
+function reportHitRects() {
+  if (!window.setHitRects) return;
+  if (document.body.classList.contains("active")) {
+    if (lastHitKey !== "[]") {
+      lastHitKey = "[]";
+      window.setHitRects([]);
+    }
+    return;
+  }
+  const dpr = window.devicePixelRatio || 1;
+  const pad = 6;
+  const rects = [];
+  document.querySelectorAll("#lyrics-area .lyric-line").forEach((ln) => {
+    const words = ln.querySelectorAll(".word");
+    let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
+    const targets = words.length ? words : [ln];
+    targets.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        if (r.left < minL) minL = r.left;
+        if (r.top < minT) minT = r.top;
+        if (r.right > maxR) maxR = r.right;
+        if (r.bottom > maxB) maxB = r.bottom;
+      }
+    });
+    if (minL < maxR && minT < maxB) {
+      rects.push({
+        left: Math.round((minL - pad) * dpr),
+        top: Math.round((minT - pad) * dpr),
+        right: Math.round((maxR + pad) * dpr),
+        bottom: Math.round((maxB + pad) * dpr)
+      });
+    }
+  });
+  document.querySelectorAll("#lyrics-area .status-msg").forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      rects.push({
+        left: Math.round((r.left - pad) * dpr),
+        top: Math.round((r.top - pad) * dpr),
+        right: Math.round((r.right + pad) * dpr),
+        bottom: Math.round((r.bottom + pad) * dpr)
+      });
+    }
+  });
+  const key = JSON.stringify(rects);
+  if (key !== lastHitKey) {
+    lastHitKey = key;
+    window.setHitRects(rects);
+  }
+}
+
+function tickKaraoke() {
+  if (!state.statusText && state.lrcData.length > 0) {
+    const nowSec = Date.now() / 1000.0;
+    const elapsed = state.isPlaying ? Math.max(0, nowSec - state.syncTs) : 0;
+    const curr = state.syncPos + elapsed + state.latency - state.offset;
+
+    let idx = -1;
+    const start = (state.curIndex !== -1 && curr >= state.lrcData[state.curIndex].time) ? state.curIndex : 0;
+    for (let i = start; i < state.lrcData.length; i++) {
+      if (curr >= state.lrcData[i].time) idx = i;
+      else break;
+    }
+
+    if (idx !== state.curIndex || idx !== state.renderedIndex) {
+      state.curIndex = idx;
+      state.renderedIndex = idx;
+      renderEntry(idx >= 0 ? state.lrcData[idx] : null);
+    }
+
+    for (const ref of activeFillRefs) {
+      if (ref.start === null || curr >= ref.end) {
+        ref.el.style.clipPath = "inset(0 0% 0 0)";
+      } else if (curr <= ref.start || ref.end <= ref.start) {
+        ref.el.style.clipPath = (ref.end <= ref.start && curr >= ref.start) ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)";
+      } else {
+        const frac = (curr - ref.start) / (ref.end - ref.start);
+        const rem = Math.max(0, Math.min(100, (1 - frac) * 100));
+        ref.el.style.clipPath = `inset(0 ${rem.toFixed(1)}% 0 0)`;
+      }
+    }
+  }
+  requestAnimationFrame(tickKaraoke);
+}
+
+// Called from Go
+window.__setActive = function(active) {
+  document.body.classList.toggle("active", !!active);
+  requestAnimationFrame(reportHitRects);
+};
+
+window.__onMediaUpdate = function(d) {
+  state.hasSession = !!d.has_session;
+  state.isPlaying = !!d.is_playing;
+  state.syncPos = d.position || 0;
+  state.syncTs = d.timestamp || (Date.now() / 1000.0);
+  state.latency = (d.latency !== undefined) ? d.latency : 2.5;
+  state.source = d.source || state.source || "";
+  if (d.listening !== undefined) state.listening = !!d.listening;
+  if (d.listen_mode) state.listenMode = d.listen_mode;
+  state.title = d.title || "";
+  state.artist = d.artist || "";
+  if (d.offset !== undefined) state.offset = d.offset;
+
+  if (!state.hasSession) {
+    state.statusText = "";
+    updateHeaderInfo();
+    return;
+  }
+
+  if (d.status === "LISTENING") {
+    state.statusText = "LISTENING";
+    state.lrcData = [];
+    state.curIndex = -1;
+    state.renderedIndex = -99;
+    updateHeaderInfo();
+    showStatusMessage(d.title || "Mendengarkan lagu...");
+    return;
+  }
+  if (d.status === "AD") {
+    state.statusText = "AD";
+    state.lrcData = [];
+    state.curIndex = -1;
+    state.renderedIndex = -99;
+    updateHeaderInfo();
+    showStatusMessage("Sedang Iklan...");
+    return;
+  }
+  if (d.status === "SEARCHING") {
+    state.statusText = "SEARCHING";
+    updateHeaderInfo();
+    showStatusMessage(". . .");
+    return;
+  }
+  if (d.status === "NOT_FOUND") {
+    state.statusText = "NOT_FOUND";
+    state.lrcData = [];
+    state.curIndex = -1;
+    state.renderedIndex = -99;
+    updateHeaderInfo();
+    showStatusMessage("(Lirik tidak ditemukan)");
+    return;
+  }
+
+  if (d.roman_update && d.song_id === state.songId && state.rawLrc) {
+    state.romanMap = d.roman_map || {};
+    state.lrcData = parseLrc(state.rawLrc, state.romanMap, state.settings.roman_mode);
+    state.curIndex = -1;
+    state.renderedIndex = -99;
+    updateHeaderInfo();
+    return;
+  }
+
+  if (d.lyrics_upgrade && d.lyrics && d.song_id === state.songId) {
+    state.rawLrc = d.lyrics;
+    if (d.roman_map) state.romanMap = d.roman_map;
+    state.lrcData = parseLrc(state.rawLrc, state.romanMap, state.settings.roman_mode);
+    state.curIndex = -1;
+    state.renderedIndex = -99;
+    updateHeaderInfo();
+    return;
+  }
+
+  if (d.song_id && d.song_id !== state.songId) {
+    state.songId = d.song_id;
+    state.statusText = "";
+    state.rawLrc = d.lyrics || "";
+    state.romanMap = d.roman_map || {};
+    state.lrcData = state.rawLrc ? parseLrc(state.rawLrc, state.romanMap, state.settings.roman_mode) : [];
+    state.curIndex = -1;
+    state.renderedIndex = -99;
+    updateHeaderInfo();
+    return;
+  }
+
+  if (d.lyrics) {
+    state.statusText = "";
+    state.rawLrc = d.lyrics;
+    if (d.roman_map) state.romanMap = d.roman_map;
+    state.lrcData = parseLrc(state.rawLrc, state.romanMap, state.settings.roman_mode);
+    state.curIndex = -1;
+    state.renderedIndex = -99;
+  }
+  updateHeaderInfo();
+};
+
+// Drag & Resize
+document.getElementById("header").addEventListener("mousedown", (e) => {
+  if (e.button === 0 && !e.target.closest("button")) window.startDrag();
+});
+document.getElementById("lyrics-area").addEventListener("mousedown", (e) => {
+  if (e.button === 0 && document.body.classList.contains("active")) window.startDrag();
+});
+document.getElementById("grip-sw").addEventListener("mousedown", (e) => {
+  if (e.button === 0) { e.stopPropagation(); window.startResize("sw"); }
+});
+document.getElementById("grip-se").addEventListener("mousedown", (e) => {
+  if (e.button === 0) { e.stopPropagation(); window.startResize("se"); }
+});
+
+// Controls
+document.getElementById("btn-close").addEventListener("click", () => window.closeApp());
+document.getElementById("btn-prev").addEventListener("click", () => window.mediaCmd("p"));
+document.getElementById("btn-play").addEventListener("click", () => { state.isPlaying = !state.isPlaying; updateHeaderInfo(); window.mediaCmd("pp"); });
+document.getElementById("btn-next").addEventListener("click", () => window.mediaCmd("n"));
+document.getElementById("btn-faster").addEventListener("click", async () => {
+  state.offset = await window.adjustOffset(-0.5);
+  updateHeaderInfo();
+});
+document.getElementById("btn-slower").addEventListener("click", async () => {
+  state.offset = await window.adjustOffset(0.5);
+  updateHeaderInfo();
+});
+document.getElementById("open-lrc-btn").addEventListener("click", async () => {
+  const txt = await window.openLrcFile();
+  if (txt) {
+    state.statusText = "";
+    state.rawLrc = txt;
+    state.romanMap = {};
+    state.lrcData = parseLrc(txt, {}, state.settings.roman_mode);
+    state.curIndex = -1;
+    state.renderedIndex = -99;
+  }
+});
+document.getElementById("listen-btn").addEventListener("click", async () => {
+  if (window.toggleListenMode) {
+    state.listenMode = await window.toggleListenMode();
+    if (state.listenMode === "force") state.listening = true;
+    updateHeaderInfo();
+  }
+});
+
+// Settings Window
+document.getElementById("btn-settings").addEventListener("click", () => {
+  window.openSettings && window.openSettings();
+});
+
+window.__applyPreview = function(s) {
+  if (!s) return;
+  const oldRoman = state.settings.roman_mode;
+  state.settings = { ...state.settings, ...s };
+  applyVisual(state.settings);
+  if (state.settings.roman_mode !== oldRoman && state.rawLrc) {
+    state.lrcData = parseLrc(state.rawLrc, state.romanMap, state.settings.roman_mode);
+    state.curIndex = -1;
+    state.renderedIndex = -99;
+  }
+};
+
+window.addEventListener("resize", () => requestAnimationFrame(reportHitRects));
+
+window.addEventListener("DOMContentLoaded", async () => {
+  const init = await window.getInitState();
+  if (init && init.settings) {
+    state.settings = { ...state.settings, ...init.settings };
+    state.listenMode = state.settings.audio_listen_mode || "auto";
+    applyVisual(state.settings);
+  }
+  updateHeaderInfo();
+  requestAnimationFrame(tickKaraoke);
+  requestAnimationFrame(reportHitRects);
+});
+</script>
+</body>
+</html>

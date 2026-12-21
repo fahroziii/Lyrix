@@ -1,0 +1,6 @@
+Lyrix.exe
+*.exe
+*.zip
+*.log
+*.tmp
+Lyrix/
