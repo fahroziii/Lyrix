@@ -10,7 +10,7 @@ A transparent, click-through desktop lyrics overlay for Windows 10/11 built with
 
 <table>
   <tr>
-    <td align="center" width="100%">
+    <td align="center" width="100%" style="margin-bottom:20px">
       <img src="docs/overlay-transparent.png" alt="Overlay transparan"/>
       <br />
       <sub>Overlay transparan / Transparent overlay</sub>
