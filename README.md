@@ -108,10 +108,10 @@ lyrix-go/
   docs/                    Screenshot aplikasi untuk README
   web/                     Antarmuka overlay (index.html) dan pengaturan (settings.html)
 ```
-
-## Download
+### Download
 
 Download `Lyrix-v1.0.0-windows-amd64.zip` from [Releases](https://github.com/fahroziii/Lyrix/releases).
+
 ---
 
 ## English
