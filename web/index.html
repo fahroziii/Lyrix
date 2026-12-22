@@ -276,6 +276,9 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         Open .lrc
       </button>
+      <button class="pill-btn" id="cycle-lrc-btn" title="Geser ke versi lirik lain">
+        <span id="cycle-lrc-lbl">Ganti Lirik</span>
+      </button>
       <button class="pill-btn" id="listen-btn" title="Dengarkan audio sistem (untuk kompilasi YouTube / radio)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
         <span id="listen-lbl">Dengarkan</span>
@@ -331,6 +334,7 @@ let state = {
     stroke_enabled: false,
     roman_mode: "below",
     audio_listen_mode: "auto",
+    language: "id",
     betterlyrics_api_key: ""
   },
   source: "",
@@ -339,6 +343,82 @@ let state = {
   origSettings: null,
   statusText: ""
 };
+
+const I18N = {
+  id: {
+    settings: "Pengaturan",
+    close: "Tutup",
+    prev: "Sebelumnya",
+    play_pause: "Putar / Jeda",
+    next: "Selanjutnya",
+    faster: "Cepat (-)",
+    slower: "Lambat (+)",
+    listen_tip: "Dengarkan audio sistem (untuk kompilasi YouTube / radio)",
+    listen_idle: "Dengarkan",
+    listen_on: "Dengarkan: ON",
+    listen_scan: "Mendengar...",
+    listen_sub_scan: "Mengenali lagu yang diputar",
+    listen_sub_idle: "Putar musik / klik untuk deteksi",
+    cycle_tip: "Geser ke versi lirik lain",
+    cycle_idle: "Ganti Lirik",
+    cycle_searching: "Mencari...",
+    cycle_only_one: "Cuma 1 versi",
+    update_tip: "Pembaruan Lyrix tersedia",
+    no_media: "Tidak ada media",
+    searching_lyrics: "Mencari lirik...",
+    ad: "Sedang Iklan...",
+    not_found: "(Lirik tidak ditemukan)"
+  },
+  en: {
+    settings: "Settings",
+    close: "Close",
+    prev: "Previous",
+    play_pause: "Play / Pause",
+    next: "Next",
+    faster: "Faster (-)",
+    slower: "Slower (+)",
+    listen_tip: "Listen to system audio (for YouTube compilations / radio)",
+    listen_idle: "Listen",
+    listen_on: "Listen: ON",
+    listen_scan: "Listening...",
+    listen_sub_scan: "Recognizing playing song",
+    listen_sub_idle: "Play music / click to detect",
+    cycle_tip: "Switch to another lyrics version",
+    cycle_idle: "Switch Lyrics",
+    cycle_searching: "Searching...",
+    cycle_only_one: "Only 1 version",
+    update_tip: "Lyrix update available",
+    no_media: "No media",
+    searching_lyrics: "Searching lyrics...",
+    ad: "Advertisement...",
+    not_found: "(Lyrics not found)"
+  }
+};
+
+function t(k) {
+  const lang = (state.settings && state.settings.language === "en") ? "en" : "id";
+  return I18N[lang][k] || I18N.id[k] || k;
+}
+
+function applyLang() {
+  const el = (id) => document.getElementById(id);
+  el("btn-settings").title = t("settings");
+  el("btn-close").title = t("close");
+  el("btn-prev").title = t("prev");
+  el("btn-play").title = t("play_pause");
+  el("btn-next").title = t("next");
+  el("btn-faster").textContent = t("faster");
+  el("btn-slower").textContent = t("slower");
+  el("listen-btn").title = t("listen_tip");
+  el("cycle-lrc-btn").title = t("cycle_tip");
+  const clbl = el("cycle-lrc-lbl");
+  if (clbl && (clbl.textContent === "Ganti Lirik" || clbl.textContent === "Switch Lyrics")) {
+    clbl.textContent = t("cycle_idle");
+  }
+  const ubtn = el("btn-update");
+  if (ubtn) ubtn.title = t("update_tip");
+  updateHeaderInfo();
+}
 
 function hexToRgba(hex, alpha) {
   const c = (hex || "#e2832b").replace("#", "");
@@ -357,20 +437,21 @@ function applyVisual(s) {
   root.setProperty("--active-bg", hexToRgba(s.color_active, 0.2));
   root.setProperty("--active-btn", hexToRgba(s.color_active, 0.85));
   document.body.classList.toggle("has-stroke", !!s.stroke_enabled);
+  applyLang();
   requestAnimationFrame(reportHitRects);
 }
 
 function updateHeaderInfo() {
   const lbl = document.getElementById("info-label");
   if (!state.hasSession) {
-    lbl.innerHTML = '<span style="color:orange;">Tidak ada media</span>';
+    lbl.innerHTML = `<span style="color:orange;">${t("no_media")}</span>`;
   } else if (state.statusText === "LISTENING") {
-    const sub = state.listening ? "Mengenali lagu yang diputar" : "Putar musik / klik untuk deteksi";
-    lbl.innerHTML = `<span style="color:var(--active);font-weight:700;">${escHtml(state.title || "Mendengarkan audio...")}</span><br><span style="font-size:8.5pt;color:#aaa;">${sub}</span>`;
+    const sub = state.listening ? t("listen_sub_scan") : t("listen_sub_idle");
+    lbl.innerHTML = `<span style="color:var(--active);font-weight:700;">${escHtml(state.title || t("listen_scan"))}</span><br><span style="font-size:8.5pt;color:#aaa;">${sub}</span>`;
   } else if (state.statusText === "SEARCHING") {
-    lbl.innerHTML = `<span style="color:yellow;">Mencari lirik...</span><br><span style="font-size:8.5pt;color:#aaa;">${escHtml(state.title)}</span>`;
+    lbl.innerHTML = `<span style="color:yellow;">${t("searching_lyrics")}</span><br><span style="font-size:8.5pt;color:#aaa;">${escHtml(state.title)}</span>`;
   } else if (state.statusText === "AD") {
-    lbl.innerHTML = 'Sedang Iklan...';
+    lbl.innerHTML = t("ad");
   } else {
     const tag = state.source === "audio" ? ' <span style="font-size:8pt;color:var(--active);">(Audio)</span>' : '';
     lbl.innerHTML = `<span id="info-title">${escHtml(state.title)}</span><br><span id="info-artist">${escHtml(state.artist)}${tag}</span>`;
@@ -381,7 +462,7 @@ function updateHeaderInfo() {
     const isForce = (state.listenMode === "force");
     lbtn.classList.toggle("on", isForce || state.source === "audio");
     lbtn.classList.toggle("scanning", !!state.listening);
-    llbl.textContent = state.listening ? "Mendengar..." : (isForce ? "Dengarkan: ON" : "Dengarkan");
+    llbl.textContent = state.listening ? t("listen_scan") : (isForce ? t("listen_on") : t("listen_idle"));
   }
   document.getElementById("btn-play").innerHTML = state.isPlaying ? SVG_PAUSE : SVG_PLAY;
   const sign = state.offset >= 0 ? "+" : "";
@@ -713,7 +794,7 @@ window.__onMediaUpdate = function(d) {
     state.curIndex = -1;
     state.renderedIndex = -99;
     updateHeaderInfo();
-    showStatusMessage("Sedang Iklan...");
+    showStatusMessage(t("ad"));
     return;
   }
   if (d.status === "SEARCHING") {
@@ -728,7 +809,7 @@ window.__onMediaUpdate = function(d) {
     state.curIndex = -1;
     state.renderedIndex = -99;
     updateHeaderInfo();
-    showStatusMessage("(Lirik tidak ditemukan)");
+    showStatusMessage(t("not_found"));
     return;
   }
 
@@ -759,6 +840,8 @@ window.__onMediaUpdate = function(d) {
     state.lrcData = state.rawLrc ? parseLrc(state.rawLrc, state.romanMap, state.settings.roman_mode) : [];
     state.curIndex = -1;
     state.renderedIndex = -99;
+    const clbl = document.getElementById("cycle-lrc-lbl");
+    if (clbl) clbl.textContent = t("cycle_idle");
     updateHeaderInfo();
     return;
   }
@@ -811,6 +894,36 @@ document.getElementById("open-lrc-btn").addEventListener("click", async () => {
     state.curIndex = -1;
     state.renderedIndex = -99;
   }
+});
+document.getElementById("cycle-lrc-btn").addEventListener("click", async () => {
+  const btn = document.getElementById("cycle-lrc-btn");
+  const lbl = document.getElementById("cycle-lrc-lbl");
+  if (!window.cycleLyrics) return;
+  btn.disabled = true;
+  lbl.textContent = t("cycle_searching");
+  try {
+    const res = await window.cycleLyrics();
+    if (res && res.lyrics) {
+      state.statusText = "";
+      state.rawLrc = res.lyrics;
+      state.romanMap = res.roman_map || {};
+      state.lrcData = parseLrc(res.lyrics, state.romanMap, state.settings.roman_mode);
+      state.curIndex = -1;
+      state.renderedIndex = -99;
+      lbl.textContent = `${t("cycle_idle")} (${res.index}/${res.total})`;
+    } else if (res && res.unchanged) {
+      const onlyMsg = t("cycle_only_one");
+      lbl.textContent = onlyMsg;
+      setTimeout(() => {
+        if (lbl.textContent === onlyMsg) lbl.textContent = t("cycle_idle");
+      }, 1500);
+    } else {
+      lbl.textContent = t("cycle_idle");
+    }
+  } catch (e) {
+    lbl.textContent = t("cycle_idle");
+  }
+  btn.disabled = false;
 });
 document.getElementById("listen-btn").addEventListener("click", async () => {
   if (window.toggleListenMode) {

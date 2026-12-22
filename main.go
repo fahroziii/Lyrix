@@ -33,8 +33,14 @@ type dwmMargins struct {
 
 var (
 	modUser32Main                  = syscall.NewLazyDLL("user32.dll")
+	modKernel32Main                = syscall.NewLazyDLL("kernel32.dll")
 	modShell32                     = syscall.NewLazyDLL("shell32.dll")
 	modDwmapi                      = syscall.NewLazyDLL("dwmapi.dll")
+	procCreateMutexW               = modKernel32Main.NewProc("CreateMutexW")
+	procCloseHandleMain            = modKernel32Main.NewProc("CloseHandle")
+	procFindWindowWMain            = modUser32Main.NewProc("FindWindowW")
+	procShowWindowMain             = modUser32Main.NewProc("ShowWindow")
+	procSetForegroundWindowMain    = modUser32Main.NewProc("SetForegroundWindow")
 	procGetWindowLongPtrW          = modUser32Main.NewProc("GetWindowLongPtrW")
 	procSetWindowLongPtrW          = modUser32Main.NewProc("SetWindowLongPtrW")
 	procSetLayeredWindowAttributes = modUser32Main.NewProc("SetLayeredWindowAttributes")
@@ -147,8 +153,40 @@ type uiUpdatePayload struct {
 	RomanMap      map[string]string `json:"roman_map,omitempty"`
 }
 
+func acquireSingleInstance() (uintptr, bool) {
+	name, _ := syscall.UTF16PtrFromString(`Local\LyrixDesktopOverlaySingleInstance`)
+	h, _, err := procCreateMutexW.Call(0, 1, uintptr(unsafe.Pointer(name)))
+	if h == 0 {
+		return 0, true
+	}
+	if errno, ok := err.(syscall.Errno); ok && errno == 183 { // ERROR_ALREADY_EXISTS
+		_, _, _ = procCloseHandleMain.Call(h)
+		cls, _ := syscall.UTF16PtrFromString("LyrixWebWindow")
+		if existing, _, _ := procFindWindowWMain.Call(uintptr(unsafe.Pointer(cls)), 0); existing != 0 {
+			_, _, _ = procShowWindowMain.Call(existing, 9) // SW_RESTORE
+			_, _, _ = procSetForegroundWindowMain.Call(existing)
+		}
+		return 0, false
+	}
+	return h, true
+}
+
 func main() {
 	CleanupOldUpdateBinary()
+	mutexHandle, ok := acquireSingleInstance()
+	if !ok {
+		os.Exit(0)
+	}
+	var mutexMu sync.Mutex
+	releaseSingleInstance := func() {
+		mutexMu.Lock()
+		if mutexHandle != 0 {
+			_, _, _ = procCloseHandleMain.Call(mutexHandle)
+			mutexHandle = 0
+		}
+		mutexMu.Unlock()
+	}
+	defer releaseSingleInstance()
 	appID, _ := syscall.UTF16PtrFromString("Lyrix.App.Go.1.0")
 	_, _, _ = procSetAppUserModelID.Call(uintptr(unsafe.Pointer(appID)))
 
@@ -165,6 +203,8 @@ func main() {
 		curTitle          = ""
 		curArtist         = ""
 		curRawLrc         = ""
+		lrcCandidates     []string
+		lrcCandIdx        int
 		latestState       *MediaState
 		hitRects          []rect
 		settingsWin       *WebWindow
@@ -433,7 +473,10 @@ func main() {
 	})
 
 	_ = w.Bind("openLrcFile", func() string {
-		path := OpenLrcFileDialog(hwnd)
+		mu.Lock()
+		lang := settings.Language
+		mu.Unlock()
+		path := OpenLrcFileDialog(hwnd, lang)
 		if path == "" {
 			return ""
 		}
@@ -472,6 +515,121 @@ func main() {
 
 	_ = w.Bind("listenNow", func() {
 		recognizer.TriggerNow()
+	})
+
+	_ = w.Bind("cycleLyrics", func() map[string]interface{} {
+		mu.Lock()
+		title := curTitle
+		artist := curArtist
+		curLrc := curRawLrc
+		cands := append([]string(nil), lrcCandidates...)
+		idx := lrcCandIdx
+		romMode := settings.RomanMode
+		apiKey := settings.BetterLyricsApiKey
+		dur := 0
+		if latestState != nil {
+			dur = latestState.Duration
+		}
+		mu.Unlock()
+
+		if title == "" {
+			return map[string]interface{}{"unchanged": true, "index": 0, "total": 0}
+		}
+
+		if len(cands) == 0 {
+			seen := make(map[string]bool)
+			addCand := func(raw, source string) {
+				tagged := strings.TrimSpace(tagLyricsSource(raw, source))
+				if tagged == "" || !HasValidTimestamps(tagged) {
+					return
+				}
+				if seen[tagged] {
+					return
+				}
+				seen[tagged] = true
+				cands = append(cands, tagged)
+			}
+			if strings.TrimSpace(curLrc) != "" {
+				s := strings.TrimSpace(curLrc)
+				seen[s] = true
+				cands = append(cands, s)
+			}
+			cTitle, cArtist := CleanTrackMetadata(title, artist)
+			if lp, _ := FetchLyricsPlus(cTitle, cArtist, dur); lp != "" {
+				addCand(lp, "LyricsPlus")
+			}
+			if bl := FetchBetterLyrics(cTitle, cArtist, apiKey); bl != "" {
+				addCand(bl, "BetterLyrics")
+			}
+			for _, lr := range FetchLrclibCandidates(cTitle, cArtist) {
+				addCand(lr, "LRCLIB")
+				if len(cands) >= 8 {
+					break
+				}
+			}
+			if len(cands) < 8 {
+				if left, right, ok := SplitArtistTitle(cTitle); ok && cArtist != "" {
+					for _, lr := range FetchLrclibCandidates(left, cArtist) {
+						addCand(lr, "LRCLIB")
+						if len(cands) >= 8 {
+							break
+						}
+					}
+					if len(cands) < 8 {
+						for _, lr := range FetchLrclibCandidates(right, cArtist) {
+							addCand(lr, "LRCLIB")
+							if len(cands) >= 8 {
+								break
+							}
+						}
+					}
+				}
+			}
+		}
+
+		if len(cands) <= 1 {
+			mu.Lock()
+			if curTitle == title && curArtist == artist {
+				lrcCandidates = cands
+				lrcCandIdx = 0
+			}
+			mu.Unlock()
+			return map[string]interface{}{"index": 1, "total": len(cands), "unchanged": true}
+		}
+
+		nextIdx := (idx + 1) % len(cands)
+		picked := cands[nextIdx]
+
+		mu.Lock()
+		stillSame := curTitle == title && curArtist == artist
+		if stillSame {
+			lrcCandidates = cands
+			lrcCandIdx = nextIdx
+			curRawLrc = picked
+		}
+		mu.Unlock()
+
+		if !stillSame {
+			return map[string]interface{}{"unchanged": true}
+		}
+
+		_ = os.WriteFile(CacheLrcPath(cacheDir, title, artist), []byte(picked), 0644)
+		recognizer.SetTrackEnd(title, artist, MaxLrcEndTime(picked))
+
+		var romMap map[string]string
+		if romMode != "off" && DetectNonLatinLang(picked) != "" {
+			romMap = LoadRomanCache(cacheDir, title, artist)
+			if romMap == nil {
+				go fetchRomanBg(w, &mu, &curTitle, &curArtist, &latestState, &offsets, cacheDir, title, artist, picked)
+			}
+		}
+
+		return map[string]interface{}{
+			"lyrics":    picked,
+			"index":     nextIdx + 1,
+			"total":     len(cands),
+			"roman_map": romMap,
+		}
 	})
 
 	openSettingsWithTab := func(tab string) {
@@ -574,7 +732,13 @@ func main() {
 				return info
 			})
 			_ = sw.Bind("applyUpdate", func(downloadURL, assetName string) string {
+				releaseSingleInstance()
 				if err := ApplyUpdate(downloadURL, assetName); err != nil {
+					if h, ok := acquireSingleInstance(); ok {
+						mutexMu.Lock()
+						mutexHandle = h
+						mutexMu.Unlock()
+					}
 					return err.Error()
 				}
 				go func() {
@@ -815,6 +979,7 @@ func main() {
 				if listenMode == "" {
 					listenMode = "auto"
 				}
+				uiLang := settings.Language
 				nfKey := smtcNotFoundKey
 				mu.Unlock()
 				recognizer.EnsureCapture(listenMode != "off")
@@ -911,14 +1076,27 @@ func main() {
 
 				if chosen == nil && (wantAudio || listenMode == "force") {
 					statusLabel := "Mendengarkan lagu..."
-					if ytChaptersPending && recognizer.IsAudioBlocked() {
-						statusLabel = "Mencari daftar lagu YouTube..."
-					} else if ytNoChapters && recognizer.IsAudioBlocked() {
-						statusLabel = "Video tanpa chapter & audio diblokir Kaspersky"
-					} else if recognizer.IsAudioBlocked() {
-						statusLabel = "Akses audio diblokir (cek Kaspersky / izin audio)"
-					} else if !recognizer.IsAudioActive() {
-						statusLabel = "Menunggu suara..."
+					if uiLang == "en" {
+						statusLabel = "Listening for song..."
+						if ytChaptersPending && recognizer.IsAudioBlocked() {
+							statusLabel = "Searching YouTube tracklist..."
+						} else if ytNoChapters && recognizer.IsAudioBlocked() {
+							statusLabel = "Video has no chapters & audio blocked by Kaspersky"
+						} else if recognizer.IsAudioBlocked() {
+							statusLabel = "Audio access blocked (check Kaspersky / audio permission)"
+						} else if !recognizer.IsAudioActive() {
+							statusLabel = "Waiting for audio..."
+						}
+					} else {
+						if ytChaptersPending && recognizer.IsAudioBlocked() {
+							statusLabel = "Mencari daftar lagu YouTube..."
+						} else if ytNoChapters && recognizer.IsAudioBlocked() {
+							statusLabel = "Video tanpa chapter & audio diblokir Kaspersky"
+						} else if recognizer.IsAudioBlocked() {
+							statusLabel = "Akses audio diblokir (cek Kaspersky / izin audio)"
+						} else if !recognizer.IsAudioActive() {
+							statusLabel = "Menunggu suara..."
+						}
 					}
 					w.Dispatch(func() {
 						w.SetTitle("Lyrix - " + statusLabel)
@@ -943,6 +1121,8 @@ func main() {
 					curArtist = ""
 					curSongID = ""
 					curRawLrc = ""
+					lrcCandidates = nil
+					lrcCandIdx = 0
 					latestState = nil
 					col := settings.ColorActive
 					mu.Unlock()
@@ -970,6 +1150,8 @@ func main() {
 					curArtist = chosen.Artist
 					curSongID = fmt.Sprintf("%s-%s", chosen.Title, chosen.Artist)
 					curRawLrc = ""
+					lrcCandidates = nil
+					lrcCandIdx = 0
 				}
 				sid := curSongID
 				off := DefaultOffset

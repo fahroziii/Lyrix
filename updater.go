@@ -17,7 +17,7 @@ import (
 )
 
 // AppVersion can be overridden at build time via -ldflags="-X main.AppVersion=1.0.1".
-var AppVersion = "1.0.0"
+var AppVersion = "1.1.0"
 
 const (
 	githubReleasesLatestURL = "https://api.github.com/repos/fahroziii/Lyrix/releases/latest"

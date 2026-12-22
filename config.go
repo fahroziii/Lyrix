@@ -28,6 +28,7 @@ type Settings struct {
 	StrokeEnabled      bool   `json:"stroke_enabled"`
 	RomanMode          string `json:"roman_mode"`
 	AudioListenMode    string `json:"audio_listen_mode"`
+	Language           string `json:"language"`
 	BetterLyricsApiKey string `json:"betterlyrics_api_key"`
 	PosX               int    `json:"pos_x"`
 	PosY               int    `json:"pos_y"`
@@ -45,6 +46,7 @@ func DefaultSettings() Settings {
 		StrokeEnabled:   false,
 		RomanMode:       "below",
 		AudioListenMode: "auto",
+		Language:        "id",
 		PosX:            -1,
 		PosY:         -1,
 		Width:        600,
@@ -112,6 +114,9 @@ func LoadSettings(dataDir string) Settings {
 	}
 	if s.AudioListenMode == "" {
 		s.AudioListenMode = "auto"
+	}
+	if s.Language != "id" && s.Language != "en" {
+		s.Language = "id"
 	}
 	if s.Width < 200 {
 		s.Width = 600
@@ -237,7 +242,7 @@ func openFileNameFilterUTF16() []uint16 {
 	return utf16.Encode([]rune("LRC Files (*.lrc)\x00*.lrc\x00All Files (*.*)\x00*.*\x00\x00"))
 }
 
-func OpenLrcFileDialog(ownerHwnd uintptr) string {
+func OpenLrcFileDialog(ownerHwnd uintptr, lang string) string {
 	_ = ownerHwnd
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -248,7 +253,11 @@ func OpenLrcFileDialog(ownerHwnd uintptr) string {
 
 	buf := make([]uint16, 4096)
 	filter := openFileNameFilterUTF16()
-	title, _ := syscall.UTF16PtrFromString("Pilih File LRC")
+	titleStr := "Pilih File LRC"
+	if lang == "en" {
+		titleStr = "Select LRC File"
+	}
+	title, _ := syscall.UTF16PtrFromString(titleStr)
 
 	ofn := openFileNameW{
 		StructSize: uint32(unsafe.Sizeof(openFileNameW{})),

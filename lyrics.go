@@ -558,6 +558,46 @@ func FetchLrclib(title, artist string, duration int) string {
 	return ""
 }
 
+func FetchLrclibCandidates(title, artist string) []string {
+	if title == "" {
+		return nil
+	}
+	q := url.Values{}
+	q.Set("q", strings.TrimSpace(title+" "+artist))
+	req, _ := http.NewRequest("GET", "https://lrclib.net/api/search?"+q.Encode(), nil)
+	req.Header.Set("User-Agent", "Lyrix/2.0")
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return nil
+	}
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil
+	}
+	var items []lrclibItem
+	if json.Unmarshal(raw, &items) != nil {
+		return nil
+	}
+	seen := make(map[string]bool)
+	var out []string
+	for _, it := range items {
+		s := strings.TrimSpace(it.SyncedLyrics)
+		if s == "" || !HasValidTimestamps(s) || seen[s] {
+			continue
+		}
+		seen[s] = true
+		out = append(out, s)
+		if len(out) >= 8 {
+			break
+		}
+	}
+	return out
+}
+
 var (
 	ytTitleNoiseRe   = regexp.MustCompile(`(?i)\s*[\(\[]\s*(official\s*(music\s*)?(video|audio|lyric\s*video|lyrics?|mv)|lyrics?\s*video|audio|lyrics?|lirik|mv|hd|4k|visualizer|remastered(\s*\d{4})?|explicit|live)\s*[\)\]]`)
 	ytTitlePipeRe    = regexp.MustCompile(`(?i)\s*\|\s*(official|lyric|music\s*video|audio).*`)

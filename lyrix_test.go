@@ -343,3 +343,16 @@ func TestUpdaterSemverAndLiveCheck(t *testing.T) {
 	}
 	t.Logf("Updater live check OK: current=%s latest=%s hasUpdate=%v asset=%s", info.CurrentVersion, info.LatestVersion, info.HasUpdate, info.AssetName)
 }
+
+func TestFetchLrclibCandidates(t *testing.T) {
+	cands := FetchLrclibCandidates("Kanashimi wo Yasashisani ni", "Little By Little")
+	if len(cands) < 2 {
+		t.Fatalf("expected >=2 synced LRCLIB candidates, got %d", len(cands))
+	}
+	for i, c := range cands {
+		if !HasValidTimestamps(c) {
+			t.Fatalf("candidate %d failed HasValidTimestamps", i)
+		}
+	}
+	t.Logf("LRCLIB candidates OK: count=%d", len(cands))
+}

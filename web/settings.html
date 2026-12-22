@@ -161,11 +161,18 @@
 
     <div class="tab-pane active" id="pane-tampilan">
       <div>
-        <div class="field-label">Jenis Font:</div>
+        <div class="field-label" id="lbl-lang">Bahasa:</div>
+        <select id="set-lang">
+          <option value="id">Bahasa Indonesia</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label" id="lbl-font">Jenis Font:</div>
         <select id="set-font"></select>
       </div>
       <div>
-        <div class="field-label">Ukuran Font:</div>
+        <div class="field-label" id="lbl-size">Ukuran Font:</div>
         <div class="size-row">
           <button class="size-btn" id="set-size-dec">-</button>
           <span class="size-val" id="set-size-val">12</span>
@@ -175,11 +182,11 @@
     </div>
 
     <div class="tab-pane" id="pane-warna">
-      <div class="color-row"><span>Lirik Aktif:</span><input type="color" id="set-col-active" /></div>
-      <div class="color-row"><span>Lirik Pasif:</span><input type="color" id="set-col-passive" /></div>
+      <div class="color-row"><span id="lbl-col-active">Lirik Aktif:</span><input type="color" id="set-col-active" /></div>
+      <div class="color-row"><span id="lbl-col-passive">Lirik Pasif:</span><input type="color" id="set-col-passive" /></div>
       <div class="color-row">
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-          <input type="checkbox" id="set-stroke-enabled" /> Aktifkan Garis Tepi
+          <input type="checkbox" id="set-stroke-enabled" /> <span id="lbl-stroke">Aktifkan Garis Tepi</span>
         </label>
         <input type="color" id="set-col-stroke" />
       </div>
@@ -188,7 +195,7 @@
 
     <div class="tab-pane" id="pane-lirik">
       <div>
-        <div class="field-label">Teks Roman (Jepang / Korea / dll):</div>
+        <div class="field-label" id="lbl-roman">Teks Roman (Jepang / Korea / Arab):</div>
         <select id="set-roman">
           <option value="below">Tampilkan di bawah lirik asli</option>
           <option value="only">Teks Roman saja</option>
@@ -196,28 +203,23 @@
         </select>
       </div>
       <div>
-        <div class="field-label">Mode Dengarkan Audio (Kompilasi YouTube / Live):</div>
+        <div class="field-label" id="lbl-listen">Mode Dengarkan Audio (Kompilasi YouTube / Live):</div>
         <select id="set-listen-mode">
           <option value="auto">Otomatis (video panjang / lirik tak ketemu)</option>
           <option value="force">Selalu Dengarkan Audio Sistem</option>
           <option value="off">Nonaktif</option>
         </select>
       </div>
-      <div>
-        <div class="field-label">Better Lyrics API Key (Opsional):</div>
-        <input type="text" id="set-apikey" placeholder="Kosong = gratis untuk lagu yang sudah ter-cache" />
-      </div>
-      <div class="help-text">Jika kosong, lagu yang belum di-cache otomatis fallback ke LyricsPlus / LRCLIB.</div>
     </div>
 
     <div class="tab-pane" id="pane-about">
       <div class="about-card">
-        <div class="about-name" id="about-version">Lyrix v1.0.0</div>
-        <div class="about-meta">Overlay lirik desktop melayang untuk Windows 10/11 (Go + WebView2).</div>
-        <div class="about-meta">Sumber lirik: LyricsPlus, BetterLyrics, LRCLIB.</div>
+        <div class="about-name" id="about-version">Lyrix v1.1.0</div>
+        <div class="about-meta" id="about-desc">Overlay lirik desktop melayang untuk Windows 10/11 (Go + WebView2).</div>
+        <div class="about-meta" id="about-sources">Sumber lirik: LyricsPlus, BetterLyrics, LRCLIB.</div>
       </div>
       <div class="about-card">
-        <div class="field-label" style="margin-bottom:0;">Pembaruan Aplikasi:</div>
+        <div class="field-label" id="lbl-update" style="margin-bottom:0;">Pembaruan Aplikasi:</div>
         <div class="about-meta" id="update-status">Belum diperiksa.</div>
         <div class="about-actions">
           <button class="about-link-btn" id="btn-check-update">Cek Update</button>
@@ -225,7 +227,7 @@
         </div>
       </div>
       <div class="about-card">
-        <div class="field-label" style="margin-bottom:0;">Kritik dan saran:</div>
+        <div class="field-label" id="lbl-feedback" style="margin-bottom:0;">Kritik dan saran:</div>
         <div class="about-meta">https://www.threads.com/@komarnarsibi</div>
         <button class="about-link-btn" id="btn-threads-link">Buka Threads @komarnarsibi</button>
       </div>
@@ -247,8 +249,136 @@ let s = {
   stroke_enabled: false,
   roman_mode: "below",
   audio_listen_mode: "auto",
+  language: "id",
   betterlyrics_api_key: ""
 };
+
+const I18N = {
+  id: {
+    title: "Pengaturan Lyrix",
+    close: "Tutup",
+    tab_tampilan: "Tampilan",
+    tab_warna: "Warna",
+    tab_lirik: "Lirik",
+    tab_about: "About",
+    lang: "Bahasa:",
+    font: "Jenis Font:",
+    size: "Ukuran Font:",
+    col_active: "Lirik Aktif:",
+    col_passive: "Lirik Pasif:",
+    stroke: "Aktifkan Garis Tepi",
+    reset_colors: "Reset Warna Default",
+    roman: "Teks Roman (Jepang / Korea / Arab):",
+    roman_below: "Tampilkan di bawah lirik asli",
+    roman_only: "Teks Roman saja",
+    roman_off: "Nonaktif",
+    listen: "Mode Dengarkan Audio (Kompilasi YouTube / Live):",
+    listen_auto: "Otomatis (video panjang / lirik tak ketemu)",
+    listen_force: "Selalu Dengarkan Audio Sistem",
+    listen_off: "Nonaktif",
+    about_desc: "Overlay lirik desktop melayang untuk Windows 10/11 (Go + WebView2).",
+    about_sources: "Sumber lirik: LyricsPlus, BetterLyrics, LRCLIB.",
+    update_lbl: "Pembaruan Aplikasi:",
+    update_unchecked: "Belum diperiksa.",
+    update_checking: "Memeriksa update...",
+    update_fail: "Gagal cek update",
+    update_avail: "Update tersedia:",
+    update_latest: "Versi terbaru terpasang",
+    update_downloading: "Mengunduh & memasang update...",
+    update_apply_fail: "Gagal update:",
+    update_restarting: "Update selesai, membuka ulang Lyrix...",
+    update_exec_fail: "Gagal menjalankan update.",
+    check_update: "Cek Update",
+    apply_update: "Update Sekarang",
+    feedback_lbl: "Kritik dan saran:",
+    open_threads: "Buka Threads @komarnarsibi",
+    cancel: "Batal",
+    save: "Simpan"
+  },
+  en: {
+    title: "Lyrix Settings",
+    close: "Close",
+    tab_tampilan: "Appearance",
+    tab_warna: "Colors",
+    tab_lirik: "Lyrics",
+    tab_about: "About",
+    lang: "Language:",
+    font: "Font Family:",
+    size: "Font Size:",
+    col_active: "Active Lyrics:",
+    col_passive: "Passive Lyrics:",
+    stroke: "Enable Text Outline",
+    reset_colors: "Reset Default Colors",
+    roman: "Romanization (Japanese / Korean / Arabic):",
+    roman_below: "Show below original lyrics",
+    roman_only: "Romanization only",
+    roman_off: "Off",
+    listen: "Audio Listen Mode (YouTube Compilations / Live):",
+    listen_auto: "Auto (long video / lyrics not found)",
+    listen_force: "Always Listen to System Audio",
+    listen_off: "Off",
+    about_desc: "Transparent floating desktop lyrics overlay for Windows 10/11 (Go + WebView2).",
+    about_sources: "Lyrics sources: LyricsPlus, BetterLyrics, LRCLIB.",
+    update_lbl: "App Updates:",
+    update_unchecked: "Not checked yet.",
+    update_checking: "Checking for updates...",
+    update_fail: "Update check failed",
+    update_avail: "Update available:",
+    update_latest: "Latest version installed",
+    update_downloading: "Downloading & installing update...",
+    update_apply_fail: "Update failed:",
+    update_restarting: "Update complete, restarting Lyrix...",
+    update_exec_fail: "Failed to run update.",
+    check_update: "Check Updates",
+    apply_update: "Update Now",
+    feedback_lbl: "Feedback & suggestions:",
+    open_threads: "Open Threads @komarnarsibi",
+    cancel: "Cancel",
+    save: "Save"
+  }
+};
+
+function t(k) {
+  const dict = I18N[s.language === "en" ? "en" : "id"];
+  return dict[k] || I18N.id[k] || k;
+}
+
+function applyLang(lang) {
+  s.language = (lang === "en") ? "en" : "id";
+  document.getElementById("titlebar-title").textContent = t("title");
+  document.getElementById("btn-win-close").title = t("close");
+  document.querySelector('.tab-btn[data-tab="tampilan"]').textContent = t("tab_tampilan");
+  document.querySelector('.tab-btn[data-tab="warna"]').textContent = t("tab_warna");
+  document.querySelector('.tab-btn[data-tab="lirik"]').textContent = t("tab_lirik");
+  document.querySelector('.tab-btn[data-tab="about"]').textContent = t("tab_about");
+  document.getElementById("lbl-lang").textContent = t("lang");
+  document.getElementById("lbl-font").textContent = t("font");
+  document.getElementById("lbl-size").textContent = t("size");
+  document.getElementById("lbl-col-active").textContent = t("col_active");
+  document.getElementById("lbl-col-passive").textContent = t("col_passive");
+  document.getElementById("lbl-stroke").textContent = t("stroke");
+  document.getElementById("btn-reset-colors").textContent = t("reset_colors");
+  document.getElementById("lbl-roman").textContent = t("roman");
+  const rSel = document.getElementById("set-roman");
+  rSel.options[0].textContent = t("roman_below");
+  rSel.options[1].textContent = t("roman_only");
+  rSel.options[2].textContent = t("roman_off");
+  document.getElementById("lbl-listen").textContent = t("listen");
+  const lSel = document.getElementById("set-listen-mode");
+  lSel.options[0].textContent = t("listen_auto");
+  lSel.options[1].textContent = t("listen_force");
+  lSel.options[2].textContent = t("listen_off");
+  document.getElementById("about-desc").textContent = t("about_desc");
+  document.getElementById("about-sources").textContent = t("about_sources");
+  document.getElementById("lbl-update").textContent = t("update_lbl");
+  document.getElementById("btn-check-update").textContent = t("check_update");
+  document.getElementById("btn-apply-update").textContent = t("apply_update");
+  document.getElementById("lbl-feedback").textContent = t("feedback_lbl");
+  document.getElementById("btn-threads-link").textContent = t("open_threads");
+  document.getElementById("dlg-cancel").textContent = t("cancel");
+  document.getElementById("dlg-save").textContent = t("save");
+  renderUpdateInfo(lastUpdateInfo);
+}
 
 function escHtml(txt) {
   return (txt || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -259,6 +389,7 @@ function applyAccent(col) {
 }
 
 function populate(cfg) {
+  document.getElementById("set-lang").value = (cfg.language === "en") ? "en" : "id";
   document.getElementById("set-font").value = cfg.font_family;
   document.getElementById("set-size-val").textContent = cfg.font_size;
   document.getElementById("set-col-active").value = cfg.color_active;
@@ -267,8 +398,8 @@ function populate(cfg) {
   document.getElementById("set-stroke-enabled").checked = !!cfg.stroke_enabled;
   document.getElementById("set-roman").value = cfg.roman_mode || "below";
   document.getElementById("set-listen-mode").value = cfg.audio_listen_mode || "auto";
-  document.getElementById("set-apikey").value = cfg.betterlyrics_api_key || "";
   applyAccent(cfg.color_active);
+  applyLang(cfg.language);
 }
 
 function pushPreview() {
@@ -284,9 +415,9 @@ document.getElementById("titlebar").addEventListener("mousedown", (e) => {
 document.getElementById("btn-win-close").addEventListener("click", () => window.cancelSettings());
 document.getElementById("dlg-cancel").addEventListener("click", () => window.cancelSettings());
 document.getElementById("dlg-save").addEventListener("click", () => {
+  s.language = document.getElementById("set-lang").value;
   s.roman_mode = document.getElementById("set-roman").value;
   s.audio_listen_mode = document.getElementById("set-listen-mode").value;
-  s.betterlyrics_api_key = document.getElementById("set-apikey").value.trim();
   window.commitSettings(s);
 });
 window.addEventListener("keydown", (e) => {
@@ -302,6 +433,11 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
   });
 });
 
+document.getElementById("set-lang").addEventListener("change", (e) => {
+  s.language = e.target.value;
+  applyLang(s.language);
+  pushPreview();
+});
 document.getElementById("set-font").addEventListener("change", (e) => {
   s.font_family = e.target.value;
   pushPreview();
@@ -363,21 +499,21 @@ function renderUpdateInfo(info) {
   const applyBtn = document.getElementById("btn-apply-update");
   lastUpdateInfo = info || null;
   if (!info) {
-    st.textContent = "Belum diperiksa.";
+    st.textContent = t("update_unchecked");
     applyBtn.style.display = "none";
     return;
   }
   if (info.error) {
-    st.textContent = "Gagal cek update: " + info.error;
+    st.textContent = t("update_fail") + ": " + info.error;
     applyBtn.style.display = "none";
     return;
   }
   if (info.has_update) {
     const mb = info.asset_size ? ` (${(info.asset_size / 1048576).toFixed(1)} MB)` : "";
-    st.textContent = `Update tersedia: v${info.latest_version}${mb}`;
+    st.textContent = `${t("update_avail")} v${info.latest_version}${mb}`;
     applyBtn.style.display = "inline-flex";
   } else {
-    st.textContent = `Versi terbaru terpasang (v${info.current_version || info.latest_version}).`;
+    st.textContent = `${t("update_latest")} (v${info.current_version || info.latest_version}).`;
     applyBtn.style.display = "none";
   }
 }
@@ -386,12 +522,12 @@ document.getElementById("btn-check-update").addEventListener("click", async () =
   const btn = document.getElementById("btn-check-update");
   const st = document.getElementById("update-status");
   btn.disabled = true;
-  st.textContent = "Memeriksa update...";
+  st.textContent = t("update_checking");
   try {
     const info = await window.checkUpdate();
     renderUpdateInfo(info);
   } catch (e) {
-    st.textContent = "Gagal cek update.";
+    st.textContent = t("update_fail") + ".";
   }
   btn.disabled = false;
 });
@@ -403,18 +539,18 @@ document.getElementById("btn-apply-update").addEventListener("click", async () =
   const st = document.getElementById("update-status");
   applyBtn.disabled = true;
   checkBtn.disabled = true;
-  st.textContent = "Mengunduh & memasang update...";
+  st.textContent = t("update_downloading");
   try {
     const errMsg = await window.applyUpdate(lastUpdateInfo.download_url, lastUpdateInfo.asset_name || "");
     if (errMsg) {
-      st.textContent = "Gagal update: " + errMsg;
+      st.textContent = t("update_apply_fail") + " " + errMsg;
       applyBtn.disabled = false;
       checkBtn.disabled = false;
     } else {
-      st.textContent = "Update selesai, membuka ulang Lyrix...";
+      st.textContent = t("update_restarting");
     }
   } catch (e) {
-    st.textContent = "Gagal menjalankan update.";
+    st.textContent = t("update_exec_fail");
     applyBtn.disabled = false;
     checkBtn.disabled = false;
   }
