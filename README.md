@@ -60,7 +60,7 @@ Lyrix menampilkan lirik lagu langsung di atas jendela aplikasi lain tanpa menutu
 
 ### Unduh dan Jalankan
 
-1. Unduh `Lyrix-v1.0.0-windows-amd64.zip` dari halaman **Releases** repository ini.
+1. Unduh `Lyrix-v1.0.0-windows-amd64.zip` dari halaman [Releases](https://github.com/fahroziii/Lyrix/releases).
 2. Ekstrak seluruh isi arsip ke folder yang memiliki izin tulis (misalnya `Documents\Lyrix` atau folder pribadi lain).
 3. Jalankan `Lyrix.exe`. Aplikasi otomatis membuat folder `Lyrix/` di sebelah file `.exe` untuk menyimpan `settings.json`, `offsets.json`, dan cache lirik.
 
@@ -130,7 +130,7 @@ Lyrix floats song lyrics directly above other desktop windows. Empty space insid
 
 ### Download and Run
 
-1. Download `Lyrix-v1.0.0-windows-amd64.zip` from this repository's **Releases** page.
+1. Download `Lyrix-v1.0.0-windows-amd64.zip` from the [Releases](https://github.com/fahroziii/Lyrix/releases) page.
 2. Extract the archive into a writable folder (for example `Documents\Lyrix`).
 3. Run `Lyrix.exe`. Lyrix creates a `Lyrix/` folder next to the executable for `settings.json`, `offsets.json`, and cached lyrics.
 
@@ -174,3 +174,9 @@ lyrix-go/
   docs/                    Application screenshots for README
   web/                     Overlay UI (index.html) and settings window (settings.html)
 ```
+
+---
+
+## Download
+
+Download `Lyrix-v1.0.0-windows-amd64.zip` from [Releases](https://github.com/fahroziii/Lyrix/releases).

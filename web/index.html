@@ -184,6 +184,17 @@
     letter-spacing: 0.02em;
     margin-top: 2px;
   }
+  .lyric-line.rtl {
+    direction: rtl;
+    unicode-bidi: isolate;
+  }
+  .lyric-line.rtl .word {
+    direction: rtl;
+    unicode-bidi: embed;
+  }
+  .lyric-line.rtl .syl-fill {
+    clip-path: inset(0 0 0 100%);
+  }
   .word {
     display: inline-block;
     white-space: nowrap;
@@ -521,6 +532,7 @@ function parseLrc(lrcText, romanMap, romanMode) {
 }
 
 let activeFillRefs = [];
+const RTL_RE = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
 function renderEntry(entry) {
   const area = document.getElementById("lyrics-area");
@@ -530,7 +542,10 @@ function renderEntry(entry) {
 
   for (const ln of entry.lines) {
     const div = document.createElement("div");
-    div.className = "lyric-line" + (ln.isRoman ? " roman" : "") + (ln.isCredit ? " credit" : "");
+    const lineText = ln.tokens.map((t) => t.text || "").join("");
+    const isRTL = !ln.isRoman && !ln.isCredit && RTL_RE.test(lineText);
+    div.className = "lyric-line" + (ln.isRoman ? " roman" : "") + (ln.isCredit ? " credit" : "") + (isRTL ? " rtl" : "");
+    if (isRTL) div.dir = "rtl";
 
     // Group syllable tokens into atomic .word spans so wrapping never splits words
     const chunks = [];
@@ -560,7 +575,7 @@ function renderEntry(entry) {
         syl.appendChild(base);
         syl.appendChild(fill);
         wSpan.appendChild(syl);
-        activeFillRefs.push({ el: fill, start: tok.time, end: tok.end ?? tok.time });
+        activeFillRefs.push({ el: fill, start: tok.time, end: tok.end ?? tok.time, rtl: isRTL });
       }
       div.appendChild(wSpan);
     }
@@ -649,14 +664,15 @@ function tickKaraoke() {
     }
 
     for (const ref of activeFillRefs) {
+      const hiddenClip = ref.rtl ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
       if (ref.start === null || curr >= ref.end) {
         ref.el.style.clipPath = "inset(0 0% 0 0)";
       } else if (curr <= ref.start || ref.end <= ref.start) {
-        ref.el.style.clipPath = (ref.end <= ref.start && curr >= ref.start) ? "inset(0 0% 0 0)" : "inset(0 100% 0 0)";
+        ref.el.style.clipPath = (ref.end <= ref.start && curr >= ref.start) ? "inset(0 0% 0 0)" : hiddenClip;
       } else {
         const frac = (curr - ref.start) / (ref.end - ref.start);
         const rem = Math.max(0, Math.min(100, (1 - frac) * 100));
-        ref.el.style.clipPath = `inset(0 ${rem.toFixed(1)}% 0 0)`;
+        ref.el.style.clipPath = ref.rtl ? `inset(0 0 0 ${rem.toFixed(1)}%)` : `inset(0 ${rem.toFixed(1)}% 0 0)`;
       }
     }
   }

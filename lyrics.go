@@ -28,6 +28,36 @@ func HasWordTags(text string) bool {
 	return text != "" && wordTagRe.MatchString(text)
 }
 
+func HasValidTimestamps(lrcText string) bool {
+	if strings.TrimSpace(lrcText) == "" {
+		return false
+	}
+	seen := make(map[int]bool)
+	maxT := 0.0
+	for _, ln := range strings.Split(lrcText, "\n") {
+		m := lrcLineRe.FindStringSubmatch(strings.TrimSpace(ln))
+		if m == nil {
+			continue
+		}
+		min, _ := strconv.Atoi(m[1])
+		sec, _ := strconv.Atoi(m[2])
+		frac, _ := strconv.Atoi(m[3])
+		div := 100.0
+		if len(m[3]) == 3 {
+			div = 1000.0
+		}
+		t := float64(min*60+sec) + float64(frac)/div
+		seen[int(math.Round(t*10))] = true
+		if t > maxT {
+			maxT = t
+		}
+	}
+	if len(seen) >= 2 && maxT > 5.0 {
+		return true
+	}
+	return maxT > 5.0
+}
+
 func SafeFilename(artist, title string) string {
 	return unsafeFileRe.ReplaceAllString(fmt.Sprintf("%s - %s", artist, title), "")
 }
@@ -361,6 +391,9 @@ func FetchLyricsPlus(title, artist string, duration int) (string, bool) {
 	if json.Unmarshal(raw, &d) != nil || len(d.Lyrics) == 0 {
 		return "", false
 	}
+	if strings.EqualFold(d.Type, "static") || strings.EqualFold(d.Type, "none") {
+		return "", false
+	}
 
 	isWord := strings.EqualFold(d.Type, "word")
 	if !isWord {
@@ -414,7 +447,11 @@ func FetchLyricsPlus(title, artist string, duration int) (string, bool) {
 			}
 		}
 	}
-	return strings.Join(lines, "\n"), hasAnyWord
+	out := strings.Join(lines, "\n")
+	if !HasValidTimestamps(out) {
+		return "", false
+	}
+	return out, hasAnyWord
 }
 
 func FetchBetterLyrics(title, artist, apiKey string) string {

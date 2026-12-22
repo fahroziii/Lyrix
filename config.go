@@ -4,10 +4,14 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"syscall"
+	"unicode/utf16"
 	"unsafe"
+
+	"github.com/go-ole/go-ole"
 )
 
 const (
@@ -229,19 +233,31 @@ type openFileNameW struct {
 	FlagsEx         uint32
 }
 
+func openFileNameFilterUTF16() []uint16 {
+	return utf16.Encode([]rune("LRC Files (*.lrc)\x00*.lrc\x00All Files (*.*)\x00*.*\x00\x00"))
+}
+
 func OpenLrcFileDialog(ownerHwnd uintptr) string {
+	_ = ownerHwnd
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	hr := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED)
+	if hr == nil {
+		defer ole.CoUninitialize()
+	}
+
 	buf := make([]uint16, 4096)
-	filter := syscall.StringToUTF16("LRC Files (*.lrc)\x00*.lrc\x00All Files (*.*)\x00*.*\x00")
+	filter := openFileNameFilterUTF16()
 	title, _ := syscall.UTF16PtrFromString("Pilih File LRC")
 
 	ofn := openFileNameW{
 		StructSize: uint32(unsafe.Sizeof(openFileNameW{})),
-		HwndOwner:  ownerHwnd,
+		HwndOwner:  0,
 		Filter:     &filter[0],
 		File:       &buf[0],
 		MaxFile:    uint32(len(buf)),
 		Title:      title,
-		Flags:      0x00080000 | 0x00001000 | 0x00000800, // EXPLORER | FILEMUSTEXIST | PATHMUSTEXIST
+		Flags:      0x00080000 | 0x00001000 | 0x00000800 | 0x00000008, // EXPLORER | FILEMUSTEXIST | PATHMUSTEXIST | NOCHANGEDIR
 	}
 	ret, _, _ := procGetOpenFileNameW.Call(uintptr(unsafe.Pointer(&ofn)))
 	if ret == 0 {

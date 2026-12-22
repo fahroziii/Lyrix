@@ -294,3 +294,25 @@ func TestAudioCaptureGapResetAndSeek(t *testing.T) {
 		t.Fatalf("expected 0 samples after ResetBuffer, got %d", afterReset)
 	}
 }
+
+func TestUnsyncedRejectedAndDualScriptLRCLIB(t *testing.T) {
+	staticLrc := "[by:LyricsPlus]\n[00:00.00] Line 1\n[00:00.00] Line 2\n[00:00.00] Line 3"
+	if HasValidTimestamps(staticLrc) {
+		t.Fatalf("expected static [00:00.00] lyrics to be rejected")
+	}
+	syncedLrc := "[00:01.07] Line 1\n[00:05.06] Line 2\n[00:09.03] Line 3"
+	if !HasValidTimestamps(syncedLrc) {
+		t.Fatalf("expected synced lyrics to be accepted")
+	}
+
+	filter := openFileNameFilterUTF16()
+	if len(filter) < 4 || filter[len(filter)-1] != 0 || filter[len(filter)-2] != 0 {
+		t.Fatalf("expected double-NUL terminated UTF-16 filter, got tail=%v", filter[len(filter)-2:])
+	}
+
+	lrc := fetchOnlineLyrics("悲しみをやさしさに - Kanashimi wo Yasashisani ni", "Little By Little", 0, "", false)
+	if !HasValidTimestamps(lrc) {
+		t.Fatalf("expected valid synced lyrics for dual-script JP song, got len=%d", len(lrc))
+	}
+	t.Logf("Dual-script JP synced match OK: len=%d", len(lrc))
+}

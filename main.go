@@ -965,7 +965,7 @@ func main() {
 				}
 
 				cachePath := CacheLrcPath(cacheDir, chosen.Title, chosen.Artist)
-				if raw, err := os.ReadFile(cachePath); err == nil && len(raw) > 0 {
+				if raw, err := os.ReadFile(cachePath); err == nil && len(raw) > 0 && HasValidTimestamps(string(raw)) {
 					lrc := string(raw)
 					mu.Lock()
 					curRawLrc = lrc
@@ -1174,8 +1174,20 @@ func fetchOnlineLyrics(title, artist string, duration int, apiKey string, wordOn
 		return lLrc
 	}
 
-	if parsedArtist, parsedSong, ok := SplitArtistTitle(cTitle); ok {
-		if wLrc, lLrc := fetchLyricsCore(parsedSong, parsedArtist, duration, apiKey, wordOnly); wLrc != "" {
+	if parsedLeft, parsedRight, ok := SplitArtistTitle(cTitle); ok {
+		if cArtist != "" {
+			if wLrc, lLrc := fetchLyricsCore(parsedLeft, cArtist, duration, apiKey, wordOnly); wLrc != "" {
+				return wLrc
+			} else if !wordOnly && lLrc != "" {
+				return lLrc
+			}
+			if wLrc, lLrc := fetchLyricsCore(parsedRight, cArtist, duration, apiKey, wordOnly); wLrc != "" {
+				return wLrc
+			} else if !wordOnly && lLrc != "" {
+				return lLrc
+			}
+		}
+		if wLrc, lLrc := fetchLyricsCore(parsedRight, parsedLeft, duration, apiKey, wordOnly); wLrc != "" {
 			return wLrc
 		} else if !wordOnly && lLrc != "" {
 			return lLrc
