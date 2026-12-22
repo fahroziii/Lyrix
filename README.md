@@ -48,7 +48,7 @@ Lyrix menampilkan lirik lagu langsung di atas jendela aplikasi lain tanpa menutu
 ### Fitur
 
 - Menampilkan lirik transparan di atas jendela lain dengan teks tanpa garis tepi secara default (garis tepi tetap bisa diaktifkan di pengaturan).
-- Menjalankan efek karaoke per kata dari sumber LyricsPlus dan BetterLyrics, serta membuat fill kata otomatis untuk file `.lrc` per baris dari LRCLIB atau file `.lrc` lokal.
+- Menjalankan efek karaoke per kata untuk lirik bertag kata dari sumber LyricsPlus dan BetterLyrics, serta menyalakan baris penuh sesuai timestamp untuk file `.lrc` per baris dari LRCLIB atau file `.lrc` lokal.
 - Menampilkan teks romanisasi di bawah lirik beraksara non-Latin (Revised Romanization offline untuk Hangul Korea, serta romanisasi untuk bahasa Jepang dan Mandarin yang disimpan ke cache lokal).
 - Membaca status pemutaran dari Windows SMTC (Spotify, YouTube, YouTube Music di browser, dan aplikasi media lainnya) serta Resona Desktop.
 - Menangani video kompilasi YouTube berdurasi panjang (8 menit ke atas) melalui dua jalur: membaca chapter atau timestamp pada deskripsi video lewat HTTPS untuk sinkronisasi langsung, dan berpindah ke pengenalan audio Shazam murni Go lewat Windows WASAPI loopback jika video tidak memiliki timestamp.
@@ -121,7 +121,7 @@ Lyrix floats song lyrics directly above other desktop windows. Empty space insid
 ### Features
 
 - Renders transparent always-on-top lyrics with text outline turned off by default (you can enable it in settings).
-- Plays word-by-word karaoke fills from LyricsPlus and BetterLyrics, and synthesizes proportional word timing for line-synced `.lrc` files from LRCLIB or local `.lrc` files.
+- Plays word-by-word karaoke fills for word-timed lyrics from LyricsPlus and BetterLyrics, and lights up full lines on their timestamp for line-synced `.lrc` files from LRCLIB or local `.lrc` files.
 - Shows romanization below non-Latin lyrics (offline Revised Romanization for Korean Hangul, plus cached romanization for Japanese and Chinese).
 - Reads playback metadata and timeline state from Windows SMTC (Spotify, YouTube, YouTube Music in browsers, and desktop media players) and Resona Desktop.
 - Handles long YouTube compilation videos (8 minutes or longer) in two ways: it fetches YouTube chapters or description timestamps over HTTPS to calculate the song-relative position, and falls back to pure-Go Shazam audio recognition over Windows WASAPI loopback when a video has no timestamps.

@@ -148,6 +148,7 @@ type uiUpdatePayload struct {
 }
 
 func main() {
+	CleanupOldUpdateBinary()
 	appID, _ := syscall.UTF16PtrFromString("Lyrix.App.Go.1.0")
 	_, _, _ = procSetAppUserModelID.Call(uintptr(unsafe.Pointer(appID)))
 
@@ -169,6 +170,8 @@ func main() {
 		settingsWin       *WebWindow
 		settingsOrig      Settings
 		settingsCommitted bool
+		settingsInitTab   string
+		latestUpdate      *UpdateInfo
 		karaokeChecked    = loadKaraokeChecked(cacheDir)
 		stopCh            = make(chan struct{})
 		fgWakeCh          = make(chan struct{}, 1)
@@ -224,6 +227,28 @@ func main() {
 	ytChapters := NewYTChapterResolver()
 	recognizer := NewAudioRecognizer()
 	recognizer.EnsureCapture(settings.AudioListenMode != "off")
+
+	// Check GitHub Releases silently 5s after startup
+	go func() {
+		select {
+		case <-stopCh:
+			return
+		case <-time.After(5 * time.Second):
+		}
+		info := CheckForUpdate()
+		mu.Lock()
+		infoCopy := info
+		latestUpdate = &infoCopy
+		mu.Unlock()
+		if info.HasUpdate {
+			if b, err := json.Marshal(info); err == nil {
+				js := "window.__onUpdateAvailable && window.__onUpdateAvailable(" + string(b) + ");"
+				w.Dispatch(func() {
+					w.Eval(js)
+				})
+			}
+		}
+	}()
 
 	handleMediaCmd := func(cmd string) {
 		mu.Lock()
@@ -449,14 +474,18 @@ func main() {
 		recognizer.TriggerNow()
 	})
 
-	_ = w.Bind("openSettings", func() {
+	openSettingsWithTab := func(tab string) {
 		mu.Lock()
+		settingsInitTab = tab
 		existing := settingsWin
 		sSnap := settings
 		mu.Unlock()
 		if existing != nil {
 			w.Dispatch(func() {
 				existing.BringToFront()
+				if tab != "" {
+					existing.Eval(fmt.Sprintf("window.__switchTab && window.__switchTab(%q)", tab))
+				}
 			})
 			return
 		}
@@ -467,6 +496,9 @@ func main() {
 				sw := settingsWin
 				mu.Unlock()
 				sw.BringToFront()
+				if tab != "" {
+					sw.Eval(fmt.Sprintf("window.__switchTab && window.__switchTab(%q)", tab))
+				}
 				return
 			}
 			settingsOrig = sSnap
@@ -522,11 +554,35 @@ func main() {
 			_ = sw.Bind("getSettingsInit", func() map[string]interface{} {
 				mu.Lock()
 				cur := settings
+				initTab := settingsInitTab
+				upd := latestUpdate
 				mu.Unlock()
 				return map[string]interface{}{
-					"settings": cur,
-					"fonts":    ListSystemFonts(),
+					"settings":    cur,
+					"fonts":       ListSystemFonts(),
+					"version":     AppVersion,
+					"initial_tab": initTab,
+					"update":      upd,
 				}
+			})
+			_ = sw.Bind("checkUpdate", func() UpdateInfo {
+				info := CheckForUpdate()
+				mu.Lock()
+				infoCopy := info
+				latestUpdate = &infoCopy
+				mu.Unlock()
+				return info
+			})
+			_ = sw.Bind("applyUpdate", func(downloadURL, assetName string) string {
+				if err := ApplyUpdate(downloadURL, assetName); err != nil {
+					return err.Error()
+				}
+				go func() {
+					time.Sleep(250 * time.Millisecond)
+					shutdown()
+					os.Exit(0)
+				}()
+				return ""
 			})
 			_ = sw.Bind("startSettingsDrag", func() {
 				sw.Dispatch(func() {
@@ -627,6 +683,13 @@ func main() {
 
 			sw.SetHtml(settingsHTML)
 		})
+	}
+
+	_ = w.Bind("openSettings", func() {
+		openSettingsWithTab("")
+	})
+	_ = w.Bind("openSettingsAbout", func() {
+		openSettingsWithTab("about")
 	})
 
 	_ = w.Bind("closeApp", func() {

@@ -280,6 +280,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
         <span id="listen-lbl">Dengarkan</span>
       </button>
+      <button class="pill-btn on" id="btn-update" style="display:none;" title="Pembaruan Lyrix tersedia">Update</button>
     </div>
     <div id="offset-row">
       <button class="offset-btn" id="btn-faster">Cepat (-)</button>
@@ -472,24 +473,17 @@ function parseLrc(lrcText, romanMap, romanMode) {
       const maxNatural = Math.max(1.6, Math.min(6.5, it.text.length * 0.14));
       const lineDur = Math.max(0.4, Math.min(gap * 0.92, maxNatural));
       const words = it.text.match(/\S+\s*/g) || [it.text];
-      const totalChars = words.reduce((acc, w) => acc + Math.max(1, w.trim().length), 0) || 1;
-      let cursor = it.time;
-      it.tokens = words.map((w) => {
-        const share = (Math.max(1, w.trim().length) / totalChars) * lineDur;
-        const t0 = cursor;
-        cursor += share;
-        return { time: t0, end: cursor, text: w };
-      });
+      it.tokens = words.map((w) => ({ time: it.time, end: it.time, text: w }));
       it.endTime = it.time + lineDur;
     }
 
     const rom = rmap[it.text];
     if (romanMode === "only" && rom) {
-      it.renderLines = [{ tokens: [{ time: it.time, end: it.endTime, text: rom }], isRoman: false }];
+      it.renderLines = [{ tokens: [{ time: it.time, end: it.time, text: rom }], isRoman: false }];
     } else if (romanMode === "below" && rom) {
       it.renderLines = [
         { tokens: it.tokens, isRoman: false },
-        { tokens: [{ time: it.time, end: it.endTime, text: rom }], isRoman: true }
+        { tokens: [{ time: it.time, end: it.time, text: rom }], isRoman: true }
       ];
     } else {
       it.renderLines = [{ tokens: it.tokens, isRoman: false }];
@@ -500,7 +494,7 @@ function parseLrc(lrcText, romanMap, romanMode) {
   let i = 0;
   while (i < raw.length) {
     const curr = raw[i];
-    if (i + 1 < raw.length && (raw[i+1].time - curr.time < 10.0)) {
+    if (curr.renderLines.length === 1 && i + 1 < raw.length && raw[i+1].renderLines.length === 1 && (raw[i+1].time - curr.time < 10.0)) {
       const nxt = raw[i+1];
       grouped.push({
         time: curr.time,
@@ -830,6 +824,20 @@ document.getElementById("listen-btn").addEventListener("click", async () => {
 document.getElementById("btn-settings").addEventListener("click", () => {
   window.openSettings && window.openSettings();
 });
+document.getElementById("btn-update").addEventListener("click", () => {
+  window.openSettingsAbout && window.openSettingsAbout();
+});
+
+window.__onUpdateAvailable = function(info) {
+  const btn = document.getElementById("btn-update");
+  if (!btn) return;
+  if (info && info.has_update && info.latest_version) {
+    btn.textContent = "Update v" + info.latest_version;
+    btn.style.display = "inline-flex";
+  } else {
+    btn.style.display = "none";
+  }
+};
 
 window.__applyPreview = function(s) {
   if (!s) return;

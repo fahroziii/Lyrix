@@ -117,6 +117,15 @@
     font-size: 8.5pt;
   }
   .about-link-btn:hover { background: var(--active); color: #000; }
+  .about-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .about-actions .about-link-btn { margin-top: 0; }
+  .about-link-btn.primary { background: var(--active); color: #000; }
+  .about-link-btn:disabled { opacity: 0.55; cursor: wait; }
   .dlg-actions {
     flex-shrink: 0;
     display: flex;
@@ -203,9 +212,17 @@
 
     <div class="tab-pane" id="pane-about">
       <div class="about-card">
-        <div class="about-name">Lyrix v1.0.0</div>
+        <div class="about-name" id="about-version">Lyrix v1.0.0</div>
         <div class="about-meta">Overlay lirik desktop melayang untuk Windows 10/11 (Go + WebView2).</div>
         <div class="about-meta">Sumber lirik: LyricsPlus, BetterLyrics, LRCLIB.</div>
+      </div>
+      <div class="about-card">
+        <div class="field-label" style="margin-bottom:0;">Pembaruan Aplikasi:</div>
+        <div class="about-meta" id="update-status">Belum diperiksa.</div>
+        <div class="about-actions">
+          <button class="about-link-btn" id="btn-check-update">Cek Update</button>
+          <button class="about-link-btn primary" id="btn-apply-update" style="display:none;">Update Sekarang</button>
+        </div>
       </div>
       <div class="about-card">
         <div class="field-label" style="margin-bottom:0;">Kritik dan saran:</div>
@@ -329,15 +346,98 @@ document.getElementById("btn-threads-link").addEventListener("click", () => {
   window.openExternalURL && window.openExternalURL("https://www.threads.com/@komarnarsibi");
 });
 
+let lastUpdateInfo = null;
+function switchTab(name) {
+  const btn = document.querySelector(`.tab-btn[data-tab="${name}"]`);
+  const pane = document.getElementById("pane-" + name);
+  if (!btn || !pane) return;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  pane.classList.add("active");
+}
+window.__switchTab = switchTab;
+
+function renderUpdateInfo(info) {
+  const st = document.getElementById("update-status");
+  const applyBtn = document.getElementById("btn-apply-update");
+  lastUpdateInfo = info || null;
+  if (!info) {
+    st.textContent = "Belum diperiksa.";
+    applyBtn.style.display = "none";
+    return;
+  }
+  if (info.error) {
+    st.textContent = "Gagal cek update: " + info.error;
+    applyBtn.style.display = "none";
+    return;
+  }
+  if (info.has_update) {
+    const mb = info.asset_size ? ` (${(info.asset_size / 1048576).toFixed(1)} MB)` : "";
+    st.textContent = `Update tersedia: v${info.latest_version}${mb}`;
+    applyBtn.style.display = "inline-flex";
+  } else {
+    st.textContent = `Versi terbaru terpasang (v${info.current_version || info.latest_version}).`;
+    applyBtn.style.display = "none";
+  }
+}
+
+document.getElementById("btn-check-update").addEventListener("click", async () => {
+  const btn = document.getElementById("btn-check-update");
+  const st = document.getElementById("update-status");
+  btn.disabled = true;
+  st.textContent = "Memeriksa update...";
+  try {
+    const info = await window.checkUpdate();
+    renderUpdateInfo(info);
+  } catch (e) {
+    st.textContent = "Gagal cek update.";
+  }
+  btn.disabled = false;
+});
+
+document.getElementById("btn-apply-update").addEventListener("click", async () => {
+  if (!lastUpdateInfo || !lastUpdateInfo.download_url) return;
+  const applyBtn = document.getElementById("btn-apply-update");
+  const checkBtn = document.getElementById("btn-check-update");
+  const st = document.getElementById("update-status");
+  applyBtn.disabled = true;
+  checkBtn.disabled = true;
+  st.textContent = "Mengunduh & memasang update...";
+  try {
+    const errMsg = await window.applyUpdate(lastUpdateInfo.download_url, lastUpdateInfo.asset_name || "");
+    if (errMsg) {
+      st.textContent = "Gagal update: " + errMsg;
+      applyBtn.disabled = false;
+      checkBtn.disabled = false;
+    } else {
+      st.textContent = "Update selesai, membuka ulang Lyrix...";
+    }
+  } catch (e) {
+    st.textContent = "Gagal menjalankan update.";
+    applyBtn.disabled = false;
+    checkBtn.disabled = false;
+  }
+});
+
 window.addEventListener("DOMContentLoaded", async () => {
   const init = await window.getSettingsInit();
   if (init && init.fonts) {
     const sel = document.getElementById("set-font");
     sel.innerHTML = init.fonts.map(f => `<option value="${escHtml(f)}">${escHtml(f)}</option>`).join("");
   }
+  if (init && init.version) {
+    document.getElementById("about-version").textContent = "Lyrix v" + init.version;
+  }
+  if (init && init.update) {
+    renderUpdateInfo(init.update);
+  }
   if (init && init.settings) {
     s = { ...s, ...init.settings };
     populate(s);
+  }
+  if (init && init.initial_tab) {
+    switchTab(init.initial_tab);
   }
 });
 </script>

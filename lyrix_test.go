@@ -316,3 +316,30 @@ func TestUnsyncedRejectedAndDualScriptLRCLIB(t *testing.T) {
 	}
 	t.Logf("Dual-script JP synced match OK: len=%d", len(lrc))
 }
+
+func TestUpdaterSemverAndLiveCheck(t *testing.T) {
+	if compareSemver("1.0.1", "1.0.0") != 1 {
+		t.Fatalf("expected 1.0.1 > 1.0.0")
+	}
+	if compareSemver("v1.0.0", "1.0.0") != 0 {
+		t.Fatalf("expected v1.0.0 == 1.0.0")
+	}
+	if compareSemver("1.0.0", "1.0.1") != -1 {
+		t.Fatalf("expected 1.0.0 < 1.0.1")
+	}
+	if compareSemver("1.10.0", "1.2.0") != 1 {
+		t.Fatalf("expected 1.10.0 > 1.2.0")
+	}
+
+	info := CheckForUpdate()
+	if strings.Contains(info.Error, "403") {
+		t.Skipf("GitHub API rate-limited: %s", info.Error)
+	}
+	if info.Error != "" {
+		t.Fatalf("CheckForUpdate error: %s", info.Error)
+	}
+	if info.LatestVersion == "" {
+		t.Fatalf("expected non-empty latest version")
+	}
+	t.Logf("Updater live check OK: current=%s latest=%s hasUpdate=%v asset=%s", info.CurrentVersion, info.LatestVersion, info.HasUpdate, info.AssetName)
+}
