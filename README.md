@@ -11,7 +11,11 @@
 ![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=flat-square)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
 
-[**⬇️ Download latest**](https://github.com/fahroziii/Lyrix/releases/latest)
+<p>
+  <a href="https://github.com/fahroziii/Lyrix/releases/latest">
+    <img src="https://img.shields.io/badge/Download_Latest-Windows_x64-e2832b?style=for-the-badge&labelColor=24292e&logo=github&logoColor=white" alt="Download latest for Windows" height="38"/>
+  </a>
+</p>
 
 <b>English</b> · <a href="README.id.md">Bahasa Indonesia</a>
 
