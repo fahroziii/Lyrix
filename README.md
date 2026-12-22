@@ -10,25 +10,29 @@ A transparent, click-through desktop lyrics overlay for Windows 10/11 built with
 
 <table>
   <tr>
-    <td align="center" width="50%">
-      <img src="docs/overlay-transparent.png" alt="Overlay transparan" width="420" />
+    <td align="center" width="100%" style="margin-bottom:20px">
+      <img src="docs/overlay-transparent.png" alt="Overlay transparan"/>
       <br />
       <sub>Overlay transparan / Transparent overlay</sub>
     </td>
-    <td align="center" width="50%">
-      <img src="docs/overlay-controls.png" alt="Kontrol aktif" width="420" />
+  </tr>
+  <tr>
+    <td align="center" width="100%">
+      <img src="docs/overlay-controls.png" alt="Kontrol aktif" />
       <br />
       <sub>Kontrol aktif / Active controls</sub>
     </td>
   </tr>
   <tr>
-    <td align="center" width="50%">
-      <img src="docs/settings.png" alt="Pengaturan Lyrix" width="260" />
+    <td align="center" width="100%">
+      <img src="docs/settings.png" alt="Pengaturan Lyrix" />
       <br />
       <sub>Pengaturan / Settings</sub>
     </td>
-    <td align="center" width="50%">
-      <img src="docs/taskbar-hover.png" alt="Hover taskbar" width="232" />
+  </tr>
+  <tr>
+    <td align="center" width="100%">
+      <img src="docs/taskbar-hover.png" alt="Hover taskbar"/>
       <br />
       <sub>Hover taskbar / Taskbar hover</sub>
     </td>
@@ -104,6 +108,9 @@ lyrix-go/
   docs/                    Screenshot aplikasi untuk README
   web/                     Antarmuka overlay (index.html) dan pengaturan (settings.html)
 ```
+### Download
+
+Download `Lyrix-v1.0.0-windows-amd64.zip` from [Releases](https://github.com/fahroziii/Lyrix/releases).
 
 ---
 
@@ -174,8 +181,6 @@ lyrix-go/
   docs/                    Application screenshots for README
   web/                     Overlay UI (index.html) and settings window (settings.html)
 ```
-
----
 
 ## Download
 
