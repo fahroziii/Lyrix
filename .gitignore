@@ -4,3 +4,5 @@ Lyrix.exe
 *.log
 *.tmp
 Lyrix/
+docs/video/
+promo/

@@ -147,6 +147,9 @@
     border-radius: 8px;
   }
   .media-btn:hover { background: rgba(255,255,255,0.08); }
+  .media-btn svg, .icon-btn svg, .pill-btn svg { pointer-events: none; }
+  .media-btn:focus, .icon-btn:focus, .pill-btn:focus, .offset-btn:focus { outline: none; }
+  .media-btn:focus-visible, .icon-btn:focus-visible, .pill-btn:focus-visible, .offset-btn:focus-visible { outline: 1px solid var(--active); }
 
   #lyrics-area {
     flex: 1;
@@ -441,20 +444,29 @@ function applyVisual(s) {
   requestAnimationFrame(reportHitRects);
 }
 
+let lastRenderedPlaying = null;
+let lastHeaderHTML = "";
+let playToggleUntil = 0;
+
 function updateHeaderInfo() {
   const lbl = document.getElementById("info-label");
+  let nextHeaderHTML = "";
   if (!state.hasSession) {
-    lbl.innerHTML = `<span style="color:orange;">${t("no_media")}</span>`;
+    nextHeaderHTML = `<span style="color:orange;">${t("no_media")}</span>`;
   } else if (state.statusText === "LISTENING") {
     const sub = state.listening ? t("listen_sub_scan") : t("listen_sub_idle");
-    lbl.innerHTML = `<span style="color:var(--active);font-weight:700;">${escHtml(state.title || t("listen_scan"))}</span><br><span style="font-size:8.5pt;color:#aaa;">${sub}</span>`;
+    nextHeaderHTML = `<span style="color:var(--active);font-weight:700;">${escHtml(state.title || t("listen_scan"))}</span><br><span style="font-size:8.5pt;color:#aaa;">${sub}</span>`;
   } else if (state.statusText === "SEARCHING") {
-    lbl.innerHTML = `<span style="color:yellow;">${t("searching_lyrics")}</span><br><span style="font-size:8.5pt;color:#aaa;">${escHtml(state.title)}</span>`;
+    nextHeaderHTML = `<span style="color:yellow;">${t("searching_lyrics")}</span><br><span style="font-size:8.5pt;color:#aaa;">${escHtml(state.title)}</span>`;
   } else if (state.statusText === "AD") {
-    lbl.innerHTML = t("ad");
+    nextHeaderHTML = t("ad");
   } else {
     const tag = state.source === "audio" ? ' <span style="font-size:8pt;color:var(--active);">(Audio)</span>' : '';
-    lbl.innerHTML = `<span id="info-title">${escHtml(state.title)}</span><br><span id="info-artist">${escHtml(state.artist)}${tag}</span>`;
+    nextHeaderHTML = `<span id="info-title">${escHtml(state.title)}</span><br><span id="info-artist">${escHtml(state.artist)}${tag}</span>`;
+  }
+  if (nextHeaderHTML !== lastHeaderHTML) {
+    lastHeaderHTML = nextHeaderHTML;
+    lbl.innerHTML = nextHeaderHTML;
   }
   const lbtn = document.getElementById("listen-btn");
   const llbl = document.getElementById("listen-lbl");
@@ -462,15 +474,74 @@ function updateHeaderInfo() {
     const isForce = (state.listenMode === "force");
     lbtn.classList.toggle("on", isForce || state.source === "audio");
     lbtn.classList.toggle("scanning", !!state.listening);
-    llbl.textContent = state.listening ? t("listen_scan") : (isForce ? t("listen_on") : t("listen_idle"));
+    const nextListenText = state.listening ? t("listen_scan") : (isForce ? t("listen_on") : t("listen_idle"));
+    if (llbl.textContent !== nextListenText) {
+      llbl.textContent = nextListenText;
+    }
   }
-  document.getElementById("btn-play").innerHTML = state.isPlaying ? SVG_PAUSE : SVG_PLAY;
+  if (lastRenderedPlaying !== state.isPlaying) {
+    lastRenderedPlaying = state.isPlaying;
+    document.getElementById("btn-play").innerHTML = state.isPlaying ? SVG_PAUSE : SVG_PLAY;
+  }
   const sign = state.offset >= 0 ? "+" : "";
-  document.getElementById("offset-lbl").textContent = `Offset: ${sign}${state.offset.toFixed(1)}s`;
+  const nextOffsetText = `Offset: ${sign}${state.offset.toFixed(1)}s`;
+  const offsetEl = document.getElementById("offset-lbl");
+  if (offsetEl.textContent !== nextOffsetText) {
+    offsetEl.textContent = nextOffsetText;
+  }
 }
 
 function escHtml(s) {
   return (s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function buildRomanTokens(it, rom) {
+  if (!it.isWordLevel || !it.tokens || it.tokens.length === 0) {
+    return [{ time: it.time, end: it.time, text: rom }];
+  }
+  const timed = it.tokens.filter((tok) => tok.time !== null && tok.text && tok.text.trim() !== "");
+  if (timed.length === 0) {
+    return [{ time: it.time, end: it.time, text: rom }];
+  }
+  // Map cumulative character weights of original syllables to timestamps
+  let totalW = 0;
+  const segs = [];
+  for (const tok of timed) {
+    const w = Math.max(1, tok.text.trim().length);
+    const t0 = tok.time;
+    const t1 = (tok.end !== null && tok.end !== undefined && tok.end > t0) ? tok.end : t0;
+    segs.push({ w0: totalW, w1: totalW + w, t0, t1 });
+    totalW += w;
+  }
+  if (totalW <= 0) {
+    return [{ time: it.time, end: it.time, text: rom }];
+  }
+  const timeAtFrac = (frac) => {
+    const f = Math.max(0, Math.min(1, frac));
+    const target = f * totalW;
+    for (const seg of segs) {
+      if (target <= seg.w1) {
+        const span = Math.max(1, seg.w1 - seg.w0);
+        const local = Math.max(0, Math.min(1, (target - seg.w0) / span));
+        return seg.t0 + (seg.t1 - seg.t0) * local;
+      }
+    }
+    const last = segs[segs.length - 1];
+    return last.t1;
+  };
+
+  const words = rom.match(/\S+\s*/g) || [rom];
+  const romTotal = words.reduce((acc, w) => acc + Math.max(1, w.trim().length), 0) || 1;
+  let rCursor = 0;
+  return words.map((w) => {
+    const wl = Math.max(1, w.trim().length);
+    const f0 = rCursor / romTotal;
+    const f1 = (rCursor + wl) / romTotal;
+    rCursor += wl;
+    const t0 = timeAtFrac(f0);
+    const t1 = timeAtFrac(f1);
+    return { time: t0, end: Math.max(t0, t1), text: w };
+  });
 }
 
 function parseLrc(lrcText, romanMap, romanMode) {
@@ -560,11 +631,11 @@ function parseLrc(lrcText, romanMap, romanMode) {
 
     const rom = rmap[it.text];
     if (romanMode === "only" && rom) {
-      it.renderLines = [{ tokens: [{ time: it.time, end: it.time, text: rom }], isRoman: false }];
+      it.renderLines = [{ tokens: buildRomanTokens(it, rom), isRoman: false }];
     } else if (romanMode === "below" && rom) {
       it.renderLines = [
         { tokens: it.tokens, isRoman: false },
-        { tokens: [{ time: it.time, end: it.time, text: rom }], isRoman: true }
+        { tokens: buildRomanTokens(it, rom), isRoman: true }
       ];
     } else {
       it.renderLines = [{ tokens: it.tokens, isRoman: false }];
@@ -762,7 +833,14 @@ window.__setActive = function(active) {
 
 window.__onMediaUpdate = function(d) {
   state.hasSession = !!d.has_session;
-  state.isPlaying = !!d.is_playing;
+  const incomingPlaying = !!d.is_playing;
+  if (Date.now() < playToggleUntil) {
+    if (incomingPlaying === state.isPlaying) {
+      playToggleUntil = 0;
+    }
+  } else {
+    state.isPlaying = incomingPlaying;
+  }
   state.syncPos = d.position || 0;
   state.syncTs = d.timestamp || (Date.now() / 1000.0);
   state.latency = (d.latency !== undefined) ? d.latency : 2.5;
@@ -874,7 +952,12 @@ document.getElementById("grip-se").addEventListener("mousedown", (e) => {
 // Controls
 document.getElementById("btn-close").addEventListener("click", () => window.closeApp());
 document.getElementById("btn-prev").addEventListener("click", () => window.mediaCmd("p"));
-document.getElementById("btn-play").addEventListener("click", () => { state.isPlaying = !state.isPlaying; updateHeaderInfo(); window.mediaCmd("pp"); });
+document.getElementById("btn-play").addEventListener("click", () => {
+  playToggleUntil = Date.now() + 650;
+  state.isPlaying = !state.isPlaying;
+  updateHeaderInfo();
+  window.mediaCmd("pp");
+});
 document.getElementById("btn-next").addEventListener("click", () => window.mediaCmd("n"));
 document.getElementById("btn-faster").addEventListener("click", async () => {
   state.offset = await window.adjustOffset(-0.5);

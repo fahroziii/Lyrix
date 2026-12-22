@@ -295,6 +295,9 @@ func main() {
 		src := activeSource
 		mu.Unlock()
 		if src == "resona" {
+			if cmd == "pp" {
+				resona.NotifyPlayPause()
+			}
 			SendMediaKey(cmd)
 		} else {
 			smtc.Command(cmd)

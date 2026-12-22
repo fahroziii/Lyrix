@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -97,6 +98,7 @@ type resonaPlayerJSON struct {
 }
 
 type ResonaReader struct {
+	mu              sync.Mutex
 	PlayerFile      string
 	SkipProcCheck   bool
 	lastProcCheck   time.Time
@@ -107,6 +109,8 @@ type ResonaReader struct {
 	lastAdvanceTime time.Time
 	anchorPos       float64
 	anchorTs        float64
+	forcePaused     bool
+	pauseCmdAt      time.Time
 	cachedTrack     *resonaTrack
 }
 
@@ -126,10 +130,39 @@ func (r *ResonaReader) reset() {
 	r.lastAdvanceTime = time.Time{}
 	r.anchorPos = 0
 	r.anchorTs = 0
+	r.forcePaused = false
+	r.pauseCmdAt = time.Time{}
 	r.cachedTrack = nil
 }
 
+func (r *ResonaReader) NotifyPlayPause() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cachedTrack == nil {
+		return
+	}
+	now := time.Now()
+	nowSec := float64(now.UnixNano()) / 1e9
+	playing := !r.forcePaused && !r.lastAdvanceTime.IsZero() && now.Sub(r.lastAdvanceTime).Seconds() <= 6.8
+	if playing {
+		if r.anchorTs > 0 && nowSec > r.anchorTs {
+			r.anchorPos += nowSec - r.anchorTs
+		}
+		r.anchorTs = nowSec
+		r.forcePaused = true
+		r.pauseCmdAt = now
+		r.lastAdvanceTime = time.Time{}
+	} else {
+		r.forcePaused = false
+		r.pauseCmdAt = time.Time{}
+		r.lastAdvanceTime = now
+		r.anchorTs = nowSec
+	}
+}
+
 func (r *ResonaReader) Poll() *MediaState {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if r.PlayerFile == "" {
 		return nil
 	}
@@ -163,11 +196,20 @@ func (r *ResonaReader) Poll() *MediaState {
 					tr.Artists = strings.TrimSpace(tr.Artists)
 					trackKey := fmt.Sprintf("%s|%s|%s", tr.ID, tr.Title, tr.Artists)
 					if trackKey != r.lastTrackKey || d.PositionMs != r.lastPosMs {
-						r.lastAdvanceTime = mtime
-						r.anchorPos = float64(d.PositionMs) / 1000.0
-						r.anchorTs = float64(mtime.UnixNano()) / 1e9
-						r.lastTrackKey = trackKey
-						r.lastPosMs = d.PositionMs
+						if r.forcePaused && trackKey == r.lastTrackKey && now.Sub(r.pauseCmdAt) < 1500*time.Millisecond {
+							r.anchorPos = float64(d.PositionMs) / 1000.0
+							r.anchorTs = float64(now.UnixNano()) / 1e9
+							r.lastPosMs = d.PositionMs
+							r.forcePaused = true
+							r.lastAdvanceTime = time.Time{}
+						} else {
+							r.forcePaused = false
+							r.lastAdvanceTime = mtime
+							r.anchorPos = float64(d.PositionMs) / 1000.0
+							r.anchorTs = float64(mtime.UnixNano()) / 1e9
+							r.lastTrackKey = trackKey
+							r.lastPosMs = d.PositionMs
+						}
 					}
 					r.cachedTrack = &tr
 				} else {
@@ -182,7 +224,7 @@ func (r *ResonaReader) Poll() *MediaState {
 		return nil
 	}
 
-	isPlaying := !r.lastAdvanceTime.IsZero() && now.Sub(r.lastAdvanceTime).Seconds() <= 6.8
+	isPlaying := !r.forcePaused && !r.lastAdvanceTime.IsZero() && now.Sub(r.lastAdvanceTime).Seconds() <= 6.8
 	ts := float64(now.UnixNano()) / 1e9
 	if isPlaying {
 		ts = r.anchorTs

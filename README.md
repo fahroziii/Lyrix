@@ -1,187 +1,195 @@
+<div align="center">
+
+<img src="docs/icon.png" alt="Lyrix" width="96"/>
+
 # Lyrix
 
-[Bahasa Indonesia](#bahasa-indonesia) | [English](#english)
+**Floating lyrics for your Windows desktop. Transparent, click-through, and in sync.**
 
-Overlay lirik desktop melayang dan transparan untuk Windows 10/11 yang dibangun dengan Go (`CGO_ENABLED=0`) dan WebView2. Aplikasi ini dikompilasi menjadi satu file `.exe` berukuran sekitar 8 MB tanpa FFmpeg dan tanpa compiler C.
+[![Release](https://img.shields.io/github/v/release/fahroziii/Lyrix?style=flat-square)](https://github.com/fahroziii/Lyrix/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/fahroziii/Lyrix/total?style=flat-square)](https://github.com/fahroziii/Lyrix/releases)
+![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=flat-square)
+![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
 
-A transparent, click-through desktop lyrics overlay for Windows 10/11 built with Go (`CGO_ENABLED=0`) and WebView2. It compiles into a single ~8 MB `.exe` without FFmpeg or a C compiler.
+[**⬇️ Download latest**](https://github.com/fahroziii/Lyrix/releases/latest)
+
+<b>English</b> · <a href="README.id.md">Bahasa Indonesia</a>
+
+<p>
+  <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#build-from-source">Build from Source</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#troubleshooting">Troubleshooting</a>
+</p>
+
+<img src="docs/demo.gif" alt="Lyrix demo" width="760"/>
+<br/>
+<sub>Watch HD video: <a href="docs/demo.mp4">MP4</a> · <a href="docs/demo.webm">WebM</a></sub>
+
+</div>
+
+---
+
+Lyrix shows the lyrics of whatever you are playing on top of other apps without getting in your way. Empty space passes clicks through; click the lyric text to reveal the controls. Built with **Go** and **WebView2**, it ships as a single ~8 MB `.exe`, with no FFmpeg and no C compiler.
+
+## Features
+
+- 🎤 **Word-by-word karaoke** for word-timed lyrics, line-by-line for regular `.lrc` files.
+- 🔄 **Switch lyrics**: cycle through other versions (up to 8 candidates) when the first match is wrong.
+- 🌏 **Romanization** for Korean, Japanese, Chinese, and Arabic, shown below the original or in place of it.
+- 🎧 **Audio recognition** (Shazam-style, pure Go) for YouTube compilations or radio.
+- 🪟 **Taskbar integration**: title on hover, plus Previous, Play/Pause, and Next buttons.
+- 🎨 **Customizable**: font, size, colors, optional outline, and per-song timing offset.
+- 🌐 **Bilingual UI**: Bahasa Indonesia and English.
+- ⬆️ **In-app updates** from GitHub Releases.
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td align="center" width="100%" style="margin-bottom:20px">
-      <img src="docs/overlay-transparent.png" alt="Overlay transparan"/>
-      <br />
-      <sub>Overlay transparan / Transparent overlay</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="100%">
-      <img src="docs/overlay-controls.png" alt="Kontrol aktif" />
-      <br />
-      <sub>Kontrol aktif / Active controls</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="100%">
-      <img src="docs/settings.png" alt="Pengaturan Lyrix" />
-      <br />
-      <sub>Pengaturan / Settings</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="100%">
-      <img src="docs/taskbar-hover.png" alt="Hover taskbar"/>
-      <br />
-      <sub>Hover taskbar / Taskbar hover</sub>
-    </td>
-  </tr>
-</table>
+<h3 align="center">✨ Transparent Overlay</h3>
+<p align="center">Lyrics float above your desktop without blocking clicks behind them.</p>
+<p align="center"><img src="docs/overlay-transparent.png" alt="Transparent Overlay" width="609"/></p>
 
----
+<br/>
 
-## Bahasa Indonesia
+<h3 align="center">🎛️ On-Lyric Controls</h3>
+<p align="center">Click the lyric text to adjust timing, switch lyrics, and control playback.</p>
+<p align="center"><img src="docs/overlay-controls.png" alt="On-Lyric Controls" width="609"/></p>
 
-Lyrix menampilkan lirik lagu langsung di atas jendela aplikasi lain tanpa menutupi ruang kerja. Bagian kosong pada jendela bersifat tembus klik (click-through), sementara mengklik langsung pada teks lirik mengaktifkan kontrol pemutaran, pengaturan, dan pergeseran posisi.
+<br/>
 
-### Fitur
+<h3 align="center">🪟 Taskbar Integration</h3>
+<p align="center">Hover the taskbar icon to see the title and playback buttons.</p>
+<p align="center"><img src="docs/taskbar-hover.png" alt="Taskbar Integration" width="360"/></p>
 
-- Menampilkan lirik transparan di atas jendela lain dengan teks tanpa garis tepi secara default (garis tepi tetap bisa diaktifkan di pengaturan).
-- Menjalankan efek karaoke per kata untuk lirik bertag kata dari sumber LyricsPlus dan BetterLyrics, serta menyalakan baris penuh sesuai timestamp untuk file `.lrc` per baris dari LRCLIB atau file `.lrc` lokal.
-- Menampilkan teks romanisasi di bawah lirik beraksara non-Latin (Revised Romanization offline untuk Hangul Korea, serta romanisasi untuk bahasa Jepang dan Mandarin yang disimpan ke cache lokal).
-- Membaca status pemutaran dari Windows SMTC (Spotify, YouTube, YouTube Music di browser, dan aplikasi media lainnya) serta Resona Desktop.
-- Menangani video kompilasi YouTube berdurasi panjang (8 menit ke atas) melalui dua jalur: membaca chapter atau timestamp pada deskripsi video lewat HTTPS untuk sinkronisasi langsung, dan berpindah ke pengenalan audio Shazam murni Go lewat Windows WASAPI loopback jika video tidak memiliki timestamp.
-- Menampilkan `Judul - Artis` saat kursor diarahkan ke ikon taskbar lengkap dengan tombol thumbnail Previous, Play/Pause, dan Next.
-- Menyimpan offset waktu per lagu (default `-0.5s`), cache file `.lrc`, dan preferensi tampilan (font, ukuran, warna, garis tepi opsional, mode romanisasi, dan mode dengar audio) di dalam folder `Lyrix/`.
-- Menyediakan jendela pengaturan terpisah yang bisa digeser bebas di layar.
+<br/>
 
-### Kebutuhan
+<h3 align="center">⚙️ Settings</h3>
+<p align="center">Tune fonts, colors, and lyrics to your taste.</p>
+<p align="center"><img src="docs/settings.png" alt="Settings" width="420"/></p>
 
-- Windows 10 atau Windows 11 (64-bit).
-- Microsoft Edge WebView2 Runtime (sudah terpasang bawaan di Windows 11).
-- Go `1.27.0` untuk melakukan kompilasi dari source code.
+## Quick Start
 
-### Unduh dan Jalankan
+**Requirements:** Windows 10/11 (64-bit) and [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (pre-installed on Windows 11).
 
-1. Unduh `Lyrix-v1.0.0-windows-amd64.zip` dari halaman [Releases](https://github.com/fahroziii/Lyrix/releases).
-2. Ekstrak seluruh isi arsip ke folder yang memiliki izin tulis (misalnya `Documents\Lyrix` atau folder pribadi lain).
-3. Jalankan `Lyrix.exe`. Aplikasi otomatis membuat folder `Lyrix/` di sebelah file `.exe` untuk menyimpan `settings.json`, `offsets.json`, dan cache lirik.
+1. Download the `windows-amd64.zip` file from [Releases](https://github.com/fahroziii/Lyrix/releases/latest).
+2. Extract it into a writable folder, such as `Documents\Lyrix`.
+3. Run `Lyrix.exe` and play a song.
 
-### Pengujian dan Build
+> [!NOTE]
+> `Lyrix.exe` is not code-signed, so Windows SmartScreen or your antivirus may show a warning.
 
-Jalankan perintah berikut di PowerShell dari dalam folder `lyrix-go`:
+## Usage
+
+| Action | How |
+|---|---|
+| Show controls | Click the lyric text |
+| Resize the window | Drag a bottom corner |
+| Lyrics run early or late | **Faster (-)** / **Slower (+)** (default `-0.5s`) |
+| Use your own lyrics | **Open .lrc** |
+| Wrong lyrics | **Switch Lyrics** |
+| Identify a song by audio | **Listen** |
+| Change appearance or language | The ⚙️ Settings icon |
+
+### Media sources
+
+Spotify, YouTube, YouTube Music, and other players that support **Windows SMTC**, plus **Resona Desktop**. For YouTube compilations (8 minutes or longer), Lyrix reads chapters or description timestamps, and falls back to audio recognition if there are none.
+
+### Lyrics lookup order
+
+```mermaid
+flowchart LR
+    A[Track detected] --> B[LyricsPlus]
+    B -->|no word timing| C[BetterLyrics]
+    C -->|no result| D[LRCLIB]
+```
+
+If LyricsPlus or BetterLyrics only has line timing, that result is used before LRCLIB is tried.
+
+### Local data
+
+A `Lyrix/` folder is created next to the `.exe`, holding `settings.json`, `offsets.json`, and cached lyrics.
+
+## Build from Source
+
+Requires **Go 1.27.0**. Run in PowerShell:
 
 ```powershell
+git clone https://github.com/fahroziii/Lyrix.git
+cd Lyrix
 $env:CGO_ENABLED = "0"
 go test -count=1 -v ./...
 go build -ldflags="-H windowsgui -s -w" -o Lyrix.exe .
 ```
 
-File `icon.ico` dan `rsrc_windows_amd64.syso` sudah disertakan agar `go build` langsung menanamkan ikon ke file `Lyrix.exe` dan taskbar tanpa alat tambahan.
+The icon is embedded through `rsrc_windows_amd64.syso`, with no extra tools.
 
-### Catatan Antivirus dan Pengenalan Audio
-
-File `Lyrix.exe` hasil build sendiri tidak bertanda tangan digital (unsigned). Pada komputer dengan Windows Defender standar, penangkapan audio WASAPI loopback berjalan langsung tanpa pengaturan tambahan.
-
-Pada komputer kantor dengan kebijakan antivirus ketat (misalnya Kaspersky Endpoint Security), akses loopback audio untuk `.exe` unsigned dapat diblokir sehingga sampel suara terbaca nol. Lyrix mendeteksi kondisi ini dan menampilkan status di layar. Pembacaan lirik lewat SMTC, Resona Desktop, dan YouTube chapters tetap berjalan normal karena tidak merekam audio.
-
-### Struktur Folder
+<details>
+<summary><b>Project structure</b></summary>
 
 ```text
-lyrix-go/
-  audio_capture.go         Pengambilan audio sistem Windows WASAPI loopback dan deteksi jeda
-  config.go                Penyimpanan settings.json dan offsets.json di folder Lyrix/
-  icon.ico                 Ikon aplikasi multi-ukuran
-  lyrics.go                Pengambilan lirik LyricsPlus, BetterLyrics, LRCLIB, dan romanisasi
-  lyrix_test.go            Pengujian unit dan integrasi
-  main.go                  Loop utama, pemilihan sumber media, dan jembatan WebView2
-  recognizer.go            State machine pengenalan lagu berbasis audio dan deteksi seek
-  resona.go                Pembaca state Resona Desktop
-  rsrc_windows_amd64.syso  Resource ikon Windows yang tertanam saat go build
-  shazam_client.go         Klien HTTP pengenalan sidik jari lagu
-  shazam_sig.go            Generator signature audio murni Go (tanpa FFmpeg)
-  smtc.go                  Pembaca Windows SMTC dan timestamp timeline
-  taskbar.go               Ikon taskbar dan tombol kontrol thumbnail Windows
-  window.go                Wrapper jendela WebView2 transparan
-  yt_chapters.go           Pencari chapter dan timestamp deskripsi video YouTube
-  docs/                    Screenshot aplikasi untuk README
-  web/                     Antarmuka overlay (index.html) dan pengaturan (settings.html)
-```
-### Download
-
-Download `Lyrix-v1.0.0-windows-amd64.zip` from [Releases](https://github.com/fahroziii/Lyrix/releases).
-
----
-
-## English
-
-Lyrix floats song lyrics directly above other desktop windows. Empty space inside the window passes mouse clicks through to whatever sits behind it, while clicking directly on the lyric text activates playback controls, settings, and window dragging.
-
-### Features
-
-- Renders transparent always-on-top lyrics with text outline turned off by default (you can enable it in settings).
-- Plays word-by-word karaoke fills for word-timed lyrics from LyricsPlus and BetterLyrics, and lights up full lines on their timestamp for line-synced `.lrc` files from LRCLIB or local `.lrc` files.
-- Shows romanization below non-Latin lyrics (offline Revised Romanization for Korean Hangul, plus cached romanization for Japanese and Chinese).
-- Reads playback metadata and timeline state from Windows SMTC (Spotify, YouTube, YouTube Music in browsers, and desktop media players) and Resona Desktop.
-- Handles long YouTube compilation videos (8 minutes or longer) in two ways: it fetches YouTube chapters or description timestamps over HTTPS to calculate the song-relative position, and falls back to pure-Go Shazam audio recognition over Windows WASAPI loopback when a video has no timestamps.
-- Displays `Title - Artist` on taskbar hover with Windows thumbnail Previous, Play/Pause, and Next controls.
-- Saves per-song timing offsets (default `-0.5s`), cached `.lrc` files, and UI settings (font, size, colors, optional outline, romanization mode, and audio listen mode) inside the `Lyrix/` directory.
-- Opens settings in a separate opaque window that you can drag around the screen.
-
-### Requirements
-
-- Windows 10 or Windows 11 (64-bit).
-- Microsoft Edge WebView2 Runtime (pre-installed on Windows 11).
-- Go `1.27.0` if building from source.
-
-### Download and Run
-
-1. Download `Lyrix-v1.0.0-windows-amd64.zip` from the [Releases](https://github.com/fahroziii/Lyrix/releases) page.
-2. Extract the archive into a writable folder (for example `Documents\Lyrix`).
-3. Run `Lyrix.exe`. Lyrix creates a `Lyrix/` folder next to the executable for `settings.json`, `offsets.json`, and cached lyrics.
-
-### Test and Build
-
-Run these PowerShell commands inside the `lyrix-go` folder:
-
-```powershell
-$env:CGO_ENABLED = "0"
-go test -count=1 -v ./...
-go build -ldflags="-H windowsgui -s -w" -o Lyrix.exe .
+main.go            Main loop, media source selection, WebView2 bridge
+lyrics.go          Lyrics fetching and romanization
+smtc.go            Windows SMTC reader
+resona.go          Resona Desktop state reader
+yt_chapters.go     YouTube chapters and timestamps
+audio_capture.go   WASAPI loopback capture
+recognizer.go      Song recognition state machine
+shazam_sig.go      Audio fingerprint generator
+shazam_client.go   Recognition HTTP client
+window.go          Transparent WebView2 window
+taskbar.go         Taskbar icon and buttons
+updater.go         Update check and install
+config.go          Settings and offsets
+lyrix_test.go      Tests
+web/               Overlay and settings UI
+docs/              Screenshots, icon, and demo
 ```
 
-The repository includes `icon.ico` and `rsrc_windows_amd64.syso` so `go build` embeds the application and taskbar icon automatically without extra build tools.
+</details>
 
-### Antivirus and Audio Recognition Note
+<details>
+<summary><b>Publishing a release</b></summary>
 
-A locally built `Lyrix.exe` is unsigned. On PCs running standard Windows Defender, WASAPI loopback capture runs with no extra configuration.
+So the in-app updater can pick up a release:
 
-Managed corporate environments running strict endpoint security (such as Kaspersky Endpoint Security) may block loopback audio capture for unsigned executables, feeding silence to the recognizer. Lyrix detects this state and displays a notice instead of waiting silently. Playback detection through SMTC, Resona Desktop, and YouTube chapters continues to work because none of them record audio.
+1. Bump `AppVersion` in `updater.go`.
+2. Use a semver tag, such as `1.2.0`.
+3. Attach `Lyrix-v1.2.0-windows-amd64.zip` containing `Lyrix.exe`.
 
-### Folder Layout
+</details>
 
-```text
-lyrix-go/
-  audio_capture.go         Windows WASAPI loopback capture and packet-gap reset
-  config.go                settings.json and offsets.json persistence inside Lyrix/
-  icon.ico                 Multi-size application icon
-  lyrics.go                LyricsPlus, BetterLyrics, LRCLIB fetchers and romanization
-  lyrix_test.go            Unit and integration tests
-  main.go                  Main loop, media source selection, and WebView2 bridge
-  recognizer.go            Audio recognition state machine and seek handling
-  resona.go                Resona Desktop state reader
-  rsrc_windows_amd64.syso  Embedded Windows icon resource for go build
-  shazam_client.go         HTTP client for audio fingerprint lookup
-  shazam_sig.go            Pure-Go audio fingerprint generator (no FFmpeg)
-  smtc.go                  Windows SMTC reader and timeline timestamp handling
-  taskbar.go               Taskbar icon and Windows thumbnail toolbar buttons
-  window.go                Transparent WebView2 window wrapper
-  yt_chapters.go           YouTube chapter and description timestamp resolver
-  docs/                    Application screenshots for README
-  web/                     Overlay UI (index.html) and settings window (settings.html)
-```
+## Privacy
 
-## Download
+Lyrix connects to these services, depending on the features in use:
 
-Download `Lyrix-v1.0.0-windows-amd64.zip` from [Releases](https://github.com/fahroziii/Lyrix/releases).
+| Service | Purpose |
+|---|---|
+| LyricsPlus, BetterLyrics, LRCLIB | Lyrics lookup (title and artist) |
+| Google Translate | Romanization (lyric lines) |
+| YouTube | Video chapters and descriptions |
+| Shazam | Song recognition (audio fingerprint) |
+| GitHub | Update check and download |
+
+Audio capture can be turned off in **Settings**.
+
+## Troubleshooting
+
+<details>
+<summary><b>Audio recognition fails on a work PC</b></summary>
+
+Strict endpoint security (such as Kaspersky Endpoint Security) may block loopback capture for unsigned executables, so only silence is read. Lyrix shows a notice. Detection through SMTC, Resona, and YouTube chapters keeps working.
+
+</details>
+
+## Contributing
+
+Report bugs and suggest features in [Issues](https://github.com/fahroziii/Lyrix/issues). For pull requests, please make sure `go test ./...` passes.
+
+## Credits
+
+[LRCLIB](https://lrclib.net) · LyricsPlus · BetterLyrics · [go-webview2](https://github.com/jchv/go-webview2) · [go-wca](https://github.com/moutend/go-wca) · [go-ole](https://github.com/go-ole/go-ole)
+
+Lyrics belong to their respective owners. Lyrix is not affiliated with Spotify, YouTube, or Shazam.

@@ -36,6 +36,62 @@ func TestResonaReaderLiveOrSynthetic(t *testing.T) {
 	}
 }
 
+func TestResonaNotifyPlayPause(t *testing.T) {
+	tmp := filepath.Join(t.TempDir(), "player.json")
+	writeAt := func(posMs int, mt time.Time) {
+		data := `{"queue":[{"id":"abc","title":"Terbang","artists":"Gigi","durationMs":179000}],"index":0,"positionMs":` + itoaInt(posMs) + `}`
+		if err := os.WriteFile(tmp, []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(tmp, mt, mt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := time.Now()
+	writeAt(66000, now)
+	rr := &ResonaReader{PlayerFile: tmp, SkipProcCheck: true}
+	st := rr.Poll()
+	if st == nil || !st.IsPlaying {
+		t.Fatalf("expected initial playing=true, got %+v", st)
+	}
+
+	rr.NotifyPlayPause()
+	st = rr.Poll()
+	if st == nil || st.IsPlaying {
+		t.Fatalf("expected immediate playing=false after NotifyPlayPause, got %+v", st)
+	}
+
+	// Simulate final paused flush within 1.5s updating positionMs
+	writeAt(66500, now.Add(1*time.Second))
+	st = rr.Poll()
+	if st == nil || st.IsPlaying {
+		t.Fatalf("expected paused state to hold across final flush, got %+v", st)
+	}
+	if math.Abs(st.Position-66.5) > 0.05 {
+		t.Fatalf("expected updated position ~66.5s, got %.2f", st.Position)
+	}
+
+	rr.NotifyPlayPause()
+	st = rr.Poll()
+	if st == nil || !st.IsPlaying {
+		t.Fatalf("expected immediate playing=true on second NotifyPlayPause, got %+v", st)
+	}
+}
+
+func itoaInt(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var buf [20]byte
+	i := len(buf)
+	for n > 0 {
+		i--
+		buf[i] = byte('0' + n%10)
+		n /= 10
+	}
+	return string(buf[i:])
+}
+
 func TestSMTCInit(t *testing.T) {
 	c := NewSMTCClient()
 	defer c.Close()
