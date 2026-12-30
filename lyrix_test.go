@@ -437,3 +437,22 @@ func TestSettingsSolidBgDefaultAndSave(t *testing.T) {
 		t.Fatalf("expected reloaded settings.json to persist LineGap=0, got %d", reloaded.LineGap)
 	}
 }
+
+func TestResizeHitTest(t *testing.T) {
+	cases := map[string]uintptr{
+		"w":       htLeft,
+		"e":       htRight,
+		"n":       htTop,
+		"nw":      htTopLeft,
+		"ne":      htTopRight,
+		"s":       htBottom,
+		"sw":      htBottomLeft,
+		"se":      htBottomRight,
+		"unknown": htBottomRight,
+	}
+	for edge, want := range cases {
+		if got := resizeHitTest(edge); got != want {
+			t.Errorf("resizeHitTest(%q) = %d, want %d", edge, got, want)
+		}
+	}
+}

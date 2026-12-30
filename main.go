@@ -76,11 +76,38 @@ const (
 	wmCommand       = 0x0111
 	wmExitSizeMove  = 0x0232
 	htCaption       = 2
+	htLeft          = 10
+	htRight         = 11
+	htTop           = 12
+	htTopLeft       = 13
+	htTopRight      = 14
+	htBottom        = 15
 	htBottomLeft    = 16
 	htBottomRight   = 17
 	gaRoot          = 2
 	spiGetWorkArea  = 48
 )
+
+func resizeHitTest(edge string) uintptr {
+	switch edge {
+	case "w":
+		return htLeft
+	case "e":
+		return htRight
+	case "n":
+		return htTop
+	case "nw":
+		return htTopLeft
+	case "ne":
+		return htTopRight
+	case "s":
+		return htBottom
+	case "sw":
+		return htBottomLeft
+	default:
+		return htBottomRight
+	}
+}
 
 func getWindowLongPtr(hwnd uintptr, idx int) uintptr {
 	idx32 := int32(idx)
@@ -446,10 +473,7 @@ func main() {
 
 	_ = w.Bind("startResize", func(edge string) {
 		w.Dispatch(func() {
-			ht := uintptr(htBottomRight)
-			if edge == "sw" {
-				ht = uintptr(htBottomLeft)
-			}
+			ht := resizeHitTest(edge)
 			_, _, _ = procReleaseCapture.Call()
 			_, _, _ = procSendMessageW.Call(hwnd, wmNcLButtonDown, ht, 0)
 		})
