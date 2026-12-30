@@ -15,6 +15,8 @@
   <a href="https://github.com/fahroziii/Lyrix/releases/latest">
     <img src="https://img.shields.io/badge/Unduh_Versi_Terbaru-Windows_x64-e2832b?style=for-the-badge&labelColor=24292e&logo=github&logoColor=white" alt="Unduh versi terbaru untuk Windows" height="38"/>
   </a>
+  <br/>
+  <sub><code>Lyrix.exe</code> siap pakai sudah ada di dalam <code>.zip</code> — tidak perlu <code>git clone</code> atau build.</sub>
 </p>
 
 <a href="README.md">English</a> · <b>Bahasa Indonesia</b>
@@ -29,11 +31,9 @@
   <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
-<img src="docs/demo.gif" alt="Demo Lyrix" width="760"/>
-<br/>
-<sub>Tonton video HD: <a href="docs/demo.mp4">MP4</a> · <a href="docs/demo.webm">WebM</a></sub>
-
 </div>
+
+https://github.com/user-attachments/assets/bf317525-d81e-49c8-b01a-bdca3bd8d516
 
 ---
 
@@ -78,7 +78,7 @@ Lyrix menampilkan lirik lagu yang sedang diputar di atas aplikasi lain tanpa men
 
 **Kebutuhan:** Windows 10/11 (64-bit) dan [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (sudah bawaan di Windows 11).
 
-1. Unduh file `windows-amd64.zip` dari [Releases](https://github.com/fahroziii/Lyrix/releases/latest).
+1. Unduh file `windows-amd64.zip` dari [Releases](https://github.com/fahroziii/Lyrix/releases/latest) — **`Lyrix.exe` siap pakai sudah ada di dalamnya**, tidak perlu `git clone` atau instal Go.
 2. Ekstrak ke folder yang bisa ditulisi, misalnya `Documents\Lyrix`.
 3. Jalankan `Lyrix.exe`, lalu putar lagu.
 
@@ -149,7 +149,7 @@ updater.go         Cek dan pasang update
 config.go          Pengaturan dan offset
 lyrix_test.go      Pengujian
 web/               UI overlay dan pengaturan
-docs/              Screenshot, ikon, dan demo
+docs/              Screenshot dan ikon
 ```
 
 </details>

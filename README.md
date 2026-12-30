@@ -15,6 +15,8 @@
   <a href="https://github.com/fahroziii/Lyrix/releases/latest">
     <img src="https://img.shields.io/badge/Download_Latest-Windows_x64-e2832b?style=for-the-badge&labelColor=24292e&logo=github&logoColor=white" alt="Download latest for Windows" height="38"/>
   </a>
+  <br/>
+  <sub>Ready-to-run <code>Lyrix.exe</code> is already inside the <code>.zip</code> — no <code>git clone</code> or build needed.</sub>
 </p>
 
 <b>English</b> · <a href="README.id.md">Bahasa Indonesia</a>
@@ -29,11 +31,9 @@
   <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
-<img src="docs/demo.gif" alt="Lyrix demo" width="760"/>
-<br/>
-<sub>Watch HD video: <a href="docs/demo.mp4">MP4</a> · <a href="docs/demo.webm">WebM</a></sub>
-
 </div>
+
+https://github.com/user-attachments/assets/bf317525-d81e-49c8-b01a-bdca3bd8d516
 
 ---
 
@@ -78,7 +78,7 @@ Lyrix shows the lyrics of whatever you are playing on top of other apps without 
 
 **Requirements:** Windows 10/11 (64-bit) and [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (pre-installed on Windows 11).
 
-1. Download the `windows-amd64.zip` file from [Releases](https://github.com/fahroziii/Lyrix/releases/latest).
+1. Download the `windows-amd64.zip` file from [Releases](https://github.com/fahroziii/Lyrix/releases/latest) — **ready-to-run `Lyrix.exe` is already inside**, no `git clone` or Go installation needed.
 2. Extract it into a writable folder, such as `Documents\Lyrix`.
 3. Run `Lyrix.exe` and play a song.
 
@@ -149,7 +149,7 @@ updater.go         Update check and install
 config.go          Settings and offsets
 lyrix_test.go      Tests
 web/               Overlay and settings UI
-docs/              Screenshots, icon, and demo
+docs/              Screenshots and icon
 ```
 
 </details>
