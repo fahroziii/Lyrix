@@ -412,3 +412,28 @@ func TestFetchLrclibCandidates(t *testing.T) {
 	}
 	t.Logf("LRCLIB candidates OK: count=%d", len(cands))
 }
+
+func TestSettingsSolidBgDefaultAndSave(t *testing.T) {
+	dir := t.TempDir()
+	legacy := `{"font_family":"Segoe UI","font_size":12}`
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(legacy), 0644); err != nil {
+		t.Fatal(err)
+	}
+	s := LoadSettings(dir)
+	if s.SolidBg {
+		t.Fatalf("expected legacy settings.json to default SolidBg=false")
+	}
+	if s.LineGap != 2 {
+		t.Fatalf("expected legacy settings.json to default LineGap=2, got %d", s.LineGap)
+	}
+	s.SolidBg = true
+	s.LineGap = 0
+	SaveSettings(dir, s)
+	reloaded := LoadSettings(dir)
+	if !reloaded.SolidBg {
+		t.Fatalf("expected reloaded settings.json to persist SolidBg=true")
+	}
+	if reloaded.LineGap != 0 {
+		t.Fatalf("expected reloaded settings.json to persist LineGap=0, got %d", reloaded.LineGap)
+	}
+}

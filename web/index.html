@@ -9,6 +9,7 @@
     --stroke: #000000;
     --font-family: 'Segoe UI';
     --font-size: 12pt;
+    --line-gap: 2px;
     --active-bg: rgba(226, 131, 43, 0.2);
     --active-btn: rgba(226, 131, 43, 0.85);
   }
@@ -55,6 +56,14 @@
     align-items: center;
     justify-content: space-between;
   }
+  .top-side {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 56px;
+    flex-shrink: 0;
+  }
+  .top-side.right { justify-content: flex-end; }
   .icon-btn {
     width: 26px; height: 26px;
     border: none;
@@ -68,6 +77,7 @@
     color: var(--active);
   }
   .icon-btn:hover { background: rgba(255,255,255,0.08); }
+  .icon-btn.on { background: var(--active-btn); color: #000000; }
   #info-label {
     flex: 1;
     text-align: center;
@@ -152,6 +162,7 @@
   .media-btn:focus-visible, .icon-btn:focus-visible, .pill-btn:focus-visible, .offset-btn:focus-visible { outline: 1px solid var(--active); }
 
   #lyrics-area {
+    position: relative;
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -166,19 +177,57 @@
     line-height: 1.32;
     cursor: default;
   }
+  #lyrics-clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  #lyrics-area.expanded #lyrics-clip {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 84%, transparent 100%);
+  }
+  body.solid-bg:not(.active) #lyrics-area {
+    background: rgba(20, 20, 22, 0.90);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    cursor: pointer;
+  }
+  #lyrics-track {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--line-gap, 2px);
+    will-change: transform;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #lyrics-track.no-anim { transition: none; }
+  .lyric-entry {
+    width: 100%;
+    text-align: center;
+    opacity: 0.36;
+    transition: opacity 0.22s ease;
+  }
+  .lyric-entry.is-active { opacity: 1; }
+  .lyric-entry.is-hidden { opacity: 0; pointer-events: none; }
+  /* ponytail: hide past/future karaoke fills in CSS instead of resetting clip-path per tick */
+  .lyric-entry:not(.is-active) .syl-fill { opacity: 0; }
   body.active #lyrics-area { cursor: grab; }
-  body:not(.active) .lyric-line,
+  body:not(.active) .lyric-entry:not(.is-hidden) .lyric-line,
   body:not(.active) .status-msg { cursor: pointer; }
   .lyric-line {
     width: 100%;
     text-align: center;
-    margin: 2px 0;
+    margin: 0;
   }
   .lyric-line.roman {
     font-size: max(9pt, calc(var(--font-size) + 0pt));
     font-weight: 500;
-    margin-top: 0;
-    margin-bottom: 4px;
+    margin-top: 1px;
+    margin-bottom: 0;
   }
   .lyric-line.credit {
     font-size: 0.52em;
@@ -266,13 +315,18 @@
 <div id="main-container">
   <div id="header">
     <div id="top-row">
-      <button class="icon-btn" id="btn-settings" title="Pengaturan">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      </button>
+      <div class="top-side">
+        <button class="icon-btn" id="btn-settings" title="Pengaturan">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-bg" title="Latar: Transparan (klik untuk latar gelap)"></button>
+      </div>
       <div id="info-label"><span id="info-title">Menunggu media...</span></div>
-      <button class="icon-btn" id="btn-close" title="Tutup">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+      <div class="top-side right">
+        <button class="icon-btn" id="btn-close" title="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
     </div>
     <div id="action-pills">
       <button class="pill-btn" id="open-lrc-btn">
@@ -312,6 +366,8 @@
 <script>
 const SVG_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
 const SVG_PAUSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+const SVG_BG_TRANS = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"><rect x="3" y="4" width="18" height="16" rx="4"/></svg>';
+const SVG_BG_SOLID = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="4" fill="currentColor"/><line x1="7" y1="10" x2="17" y2="10" stroke="#000" stroke-width="2" stroke-linecap="round"/><line x1="9" y1="14" x2="15" y2="14" stroke="#000" stroke-width="2" stroke-linecap="round"/></svg>';
 
 let state = {
   hasSession: false,
@@ -335,6 +391,8 @@ let state = {
     color_passive: "#ffffff",
     color_stroke: "#000000",
     stroke_enabled: false,
+    solid_bg: false,
+    line_gap: 2,
     roman_mode: "below",
     audio_listen_mode: "auto",
     language: "id",
@@ -370,7 +428,9 @@ const I18N = {
     no_media: "Tidak ada media",
     searching_lyrics: "Mencari lirik...",
     ad: "Sedang Iklan...",
-    not_found: "(Lirik tidak ditemukan)"
+    not_found: "(Lirik tidak ditemukan)",
+    bg_transparent_tip: "Latar: Transparan (klik untuk latar gelap)",
+    bg_solid_tip: "Latar: Gelap (klik untuk transparan)"
   },
   en: {
     settings: "Settings",
@@ -394,7 +454,9 @@ const I18N = {
     no_media: "No media",
     searching_lyrics: "Searching lyrics...",
     ad: "Advertisement...",
-    not_found: "(Lyrics not found)"
+    not_found: "(Lyrics not found)",
+    bg_transparent_tip: "Background: Transparent (click for dark)",
+    bg_solid_tip: "Background: Dark (click for transparent)"
   }
 };
 
@@ -420,7 +482,18 @@ function applyLang() {
   }
   const ubtn = el("btn-update");
   if (ubtn) ubtn.title = t("update_tip");
+  updateBgButton();
   updateHeaderInfo();
+}
+
+function updateBgButton() {
+  const on = !!(state.settings && state.settings.solid_bg);
+  document.body.classList.toggle("solid-bg", on);
+  const btn = document.getElementById("btn-bg");
+  if (!btn) return;
+  btn.classList.toggle("on", on);
+  btn.innerHTML = on ? SVG_BG_SOLID : SVG_BG_TRANS;
+  btn.title = on ? t("bg_solid_tip") : t("bg_transparent_tip");
 }
 
 function hexToRgba(hex, alpha) {
@@ -437,11 +510,13 @@ function applyVisual(s) {
   root.setProperty("--stroke", s.color_stroke);
   root.setProperty("--font-family", `'${s.font_family}'`);
   root.setProperty("--font-size", `${s.font_size}pt`);
+  const gap = (s.line_gap !== undefined && s.line_gap !== null) ? s.line_gap : 2;
+  root.setProperty("--line-gap", `${gap}px`);
   root.setProperty("--active-bg", hexToRgba(s.color_active, 0.2));
   root.setProperty("--active-btn", hexToRgba(s.color_active, 0.85));
   document.body.classList.toggle("has-stroke", !!s.stroke_enabled);
   applyLang();
-  requestAnimationFrame(reportHitRects);
+  requestAnimationFrame(() => { positionTrack(true); reportHitRects(); });
 }
 
 let lastRenderedPlaying = null;
@@ -642,97 +717,168 @@ function parseLrc(lrcText, romanMap, romanMode) {
     }
   }
 
-  const grouped = [];
-  let i = 0;
-  while (i < raw.length) {
-    const curr = raw[i];
-    if (curr.renderLines.length === 1 && i + 1 < raw.length && raw[i+1].renderLines.length === 1 && (raw[i+1].time - curr.time < 10.0)) {
-      const nxt = raw[i+1];
-      grouped.push({
-        time: curr.time,
-        endTime: Math.max(curr.endTime, nxt.endTime),
-        lines: curr.renderLines.concat(nxt.renderLines),
-        isWordLevel: curr.isWordLevel || nxt.isWordLevel
-      });
-      i += 2;
-    } else {
-      grouped.push({
-        time: curr.time,
-        endTime: curr.endTime,
-        lines: curr.renderLines,
-        isWordLevel: curr.isWordLevel
-      });
-      i += 1;
-    }
-  }
-  if (grouped.length > 0 && credit) {
-    const lastEnd = grouped[grouped.length - 1].endTime;
-    grouped.push({
+  const entries = raw.map((curr) => ({
+    time: curr.time,
+    endTime: curr.endTime,
+    lines: curr.renderLines,
+    isWordLevel: curr.isWordLevel
+  }));
+  if (entries.length > 0 && credit) {
+    const lastEnd = entries[entries.length - 1].endTime;
+    entries.push({
       time: lastEnd + 1.2,
       endTime: lastEnd + 999,
       lines: [{ tokens: [{ time: lastEnd + 1.2, end: lastEnd + 1.2, text: "Lyrics via " + credit }], isRoman: false, isCredit: true }],
       isWordLevel: false
     });
   }
-  return grouped;
+  return entries;
 }
 
-let activeFillRefs = [];
+let trackEl = null;
+let entryEls = [];
+let entryFillRefs = [];
 const RTL_RE = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
-function renderEntry(entry) {
+function renderSongTrack() {
   const area = document.getElementById("lyrics-area");
   area.innerHTML = "";
-  activeFillRefs = [];
-  if (!entry) return;
+  area.classList.remove("expanded");
+  trackEl = null;
+  entryEls = [];
+  entryFillRefs = [];
+  state.renderedIndex = -99;
+  if (!state.lrcData || state.lrcData.length === 0) return;
 
-  for (const ln of entry.lines) {
-    const div = document.createElement("div");
-    const lineText = ln.tokens.map((t) => t.text || "").join("");
-    const isRTL = !ln.isRoman && !ln.isCredit && RTL_RE.test(lineText);
-    div.className = "lyric-line" + (ln.isRoman ? " roman" : "") + (ln.isCredit ? " credit" : "") + (isRTL ? " rtl" : "");
-    if (isRTL) div.dir = "rtl";
+  const track = document.createElement("div");
+  track.id = "lyrics-track";
+  track.className = "no-anim";
+  track.style.opacity = "0";
 
-    // Group syllable tokens into atomic .word spans so wrapping never splits words
-    const chunks = [];
-    let cur = [];
-    for (const tok of ln.tokens) {
-      if (!tok.text) continue;
-      cur.push(tok);
-      if (/\s$/.test(tok.text)) {
-        chunks.push(cur);
-        cur = [];
+  for (const entry of state.lrcData) {
+    const entryDiv = document.createElement("div");
+    entryDiv.className = "lyric-entry is-hidden";
+    const fills = [];
+
+    for (const ln of entry.lines) {
+      const div = document.createElement("div");
+      const lineText = ln.tokens.map((t) => t.text || "").join("");
+      const isRTL = !ln.isRoman && !ln.isCredit && RTL_RE.test(lineText);
+      div.className = "lyric-line" + (ln.isRoman ? " roman" : "") + (ln.isCredit ? " credit" : "") + (isRTL ? " rtl" : "");
+      if (isRTL) div.dir = "rtl";
+
+      // Group syllable tokens into atomic .word spans so wrapping never splits words
+      const chunks = [];
+      let cur = [];
+      for (const tok of ln.tokens) {
+        if (!tok.text) continue;
+        cur.push(tok);
+        if (/\s$/.test(tok.text)) {
+          chunks.push(cur);
+          cur = [];
+        }
       }
-    }
-    if (cur.length) chunks.push(cur);
+      if (cur.length) chunks.push(cur);
 
-    for (const ch of chunks) {
-      const wSpan = document.createElement("span");
-      wSpan.className = "word";
-      for (const tok of ch) {
-        const syl = document.createElement("span");
-        syl.className = "syl";
-        const base = document.createElement("span");
-        base.className = "syl-base";
-        base.textContent = tok.text;
-        const fill = document.createElement("span");
-        fill.className = "syl-fill";
-        fill.textContent = tok.text;
-        syl.appendChild(base);
-        syl.appendChild(fill);
-        wSpan.appendChild(syl);
-        activeFillRefs.push({ el: fill, start: tok.time, end: tok.end ?? tok.time, rtl: isRTL });
+      for (const ch of chunks) {
+        const wSpan = document.createElement("span");
+        wSpan.className = "word";
+        for (const tok of ch) {
+          const syl = document.createElement("span");
+          syl.className = "syl";
+          const base = document.createElement("span");
+          base.className = "syl-base";
+          base.textContent = tok.text;
+          const fill = document.createElement("span");
+          fill.className = "syl-fill";
+          fill.textContent = tok.text;
+          syl.appendChild(base);
+          syl.appendChild(fill);
+          wSpan.appendChild(syl);
+          fills.push({ el: fill, start: tok.time, end: tok.end ?? tok.time, rtl: isRTL });
+        }
+        div.appendChild(wSpan);
       }
-      div.appendChild(wSpan);
+      entryDiv.appendChild(div);
     }
-    area.appendChild(div);
+
+    track.appendChild(entryDiv);
+    entryEls.push(entryDiv);
+    entryFillRefs.push(fills);
+  }
+
+  track.addEventListener("transitionend", (e) => {
+    if (e.propertyName === "transform") reportHitRects();
+  });
+  const clip = document.createElement("div");
+  clip.id = "lyrics-clip";
+  clip.appendChild(track);
+  area.appendChild(clip);
+  trackEl = track;
+}
+
+function positionTrack(instant) {
+  if (!trackEl || entryEls.length === 0) return;
+  const area = document.getElementById("lyrics-area");
+  const idx = state.curIndex;
+  if (idx < 0 || idx >= entryEls.length) {
+    trackEl.style.opacity = "0";
+    area.classList.remove("expanded");
+    requestAnimationFrame(reportHitRects);
+    return;
+  }
+
+  trackEl.style.opacity = "1";
+  const areaH = area.clientHeight || 80;
+  const activeEl = entryEls[idx];
+  const activeTop = activeEl.offsetTop;
+  const activeH = activeEl.offsetHeight || 36;
+  const isRomanPair = !!activeEl.querySelector(".lyric-line.roman");
+  const gapPx = Math.max(0, Number(state.settings.line_gap ?? 2) || 0);
+  const slotH = Math.max(20, activeH) + gapPx;
+  const fitCount = Math.floor(areaH / slotH);
+  const isExpanded = isRomanPair ? (fitCount >= 2) : (fitCount >= 3);
+
+  area.classList.toggle("expanded", isExpanded);
+  for (let i = 0; i < entryEls.length; i++) {
+    const el = entryEls[i];
+    el.classList.toggle("is-active", i === idx);
+    let hidden = false;
+    if (!isExpanded) {
+      hidden = isRomanPair ? (i !== idx) : (i !== idx && i !== idx + 1);
+    }
+    el.classList.toggle("is-hidden", hidden);
+  }
+
+  let targetY = 0;
+  if (isExpanded) {
+    targetY = (areaH * 0.37) - (activeTop + activeH / 2);
+  } else if (isRomanPair) {
+    targetY = (areaH - activeH) / 2 - activeTop;
+  } else {
+    const nextEl = entryEls[idx + 1];
+    const blockH = nextEl ? (nextEl.offsetTop + nextEl.offsetHeight - activeTop) : activeH;
+    targetY = (areaH - blockH) / 2 - activeTop;
+  }
+
+  const tf = `translateY(${Math.round(targetY)}px)`;
+  if (instant) {
+    trackEl.classList.add("no-anim");
+    trackEl.style.transform = tf;
+    void trackEl.offsetHeight;
+    trackEl.classList.remove("no-anim");
+  } else {
+    trackEl.style.transform = tf;
   }
   requestAnimationFrame(reportHitRects);
 }
 
 function showStatusMessage(msg) {
   const area = document.getElementById("lyrics-area");
-  activeFillRefs = [];
+  trackEl = null;
+  entryEls = [];
+  entryFillRefs = [];
+  area.classList.remove("expanded");
   area.innerHTML = `<div class="status-msg">${escHtml(msg)}</div>`;
   requestAnimationFrame(reportHitRects);
 }
@@ -749,8 +895,24 @@ function reportHitRects() {
   }
   const dpr = window.devicePixelRatio || 1;
   const pad = 6;
+  const areaRect = document.getElementById("lyrics-area").getBoundingClientRect();
+  // ponytail: reuse setHitRects so Go click-through loop needs zero changes
+  if (document.body.classList.contains("solid-bg")) {
+    const solidRects = (areaRect.width > 0 && areaRect.height > 0) ? [{
+      left: Math.round(areaRect.left * dpr),
+      top: Math.round(areaRect.top * dpr),
+      right: Math.round(areaRect.right * dpr),
+      bottom: Math.round(areaRect.bottom * dpr)
+    }] : [];
+    const sKey = JSON.stringify(solidRects);
+    if (sKey !== lastHitKey) {
+      lastHitKey = sKey;
+      window.setHitRects(solidRects);
+    }
+    return;
+  }
   const rects = [];
-  document.querySelectorAll("#lyrics-area .lyric-line").forEach((ln) => {
+  document.querySelectorAll("#lyrics-area .lyric-entry:not(.is-hidden) .lyric-line").forEach((ln) => {
     const words = ln.querySelectorAll(".word");
     let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
     const targets = words.length ? words : [ln];
@@ -764,12 +926,18 @@ function reportHitRects() {
       }
     });
     if (minL < maxR && minT < maxB) {
-      rects.push({
-        left: Math.round((minL - pad) * dpr),
-        top: Math.round((minT - pad) * dpr),
-        right: Math.round((maxR + pad) * dpr),
-        bottom: Math.round((maxB + pad) * dpr)
-      });
+      const cl = Math.max(areaRect.left, minL - pad);
+      const ct = Math.max(areaRect.top, minT - pad);
+      const cr = Math.min(areaRect.right, maxR + pad);
+      const cb = Math.min(areaRect.bottom, maxB + pad);
+      if (cr - cl > 4 && cb - ct > 4) {
+        rects.push({
+          left: Math.round(cl * dpr),
+          top: Math.round(ct * dpr),
+          right: Math.round(cr * dpr),
+          bottom: Math.round(cb * dpr)
+        });
+      }
     }
   });
   document.querySelectorAll("#lyrics-area .status-msg").forEach((el) => {
@@ -804,12 +972,15 @@ function tickKaraoke() {
     }
 
     if (idx !== state.curIndex || idx !== state.renderedIndex) {
+      const wasUnrendered = (state.renderedIndex === -99);
       state.curIndex = idx;
       state.renderedIndex = idx;
-      renderEntry(idx >= 0 ? state.lrcData[idx] : null);
+      if (!trackEl) renderSongTrack();
+      positionTrack(wasUnrendered);
     }
 
-    for (const ref of activeFillRefs) {
+    const refs = (idx >= 0 && entryFillRefs[idx]) ? entryFillRefs[idx] : [];
+    for (const ref of refs) {
       const hiddenClip = ref.rtl ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
       if (ref.start === null || curr >= ref.end) {
         ref.el.style.clipPath = "inset(0 0% 0 0)";
@@ -895,7 +1066,7 @@ window.__onMediaUpdate = function(d) {
     state.romanMap = d.roman_map || {};
     state.lrcData = parseLrc(state.rawLrc, state.romanMap, state.settings.roman_mode);
     state.curIndex = -1;
-    state.renderedIndex = -99;
+    renderSongTrack();
     updateHeaderInfo();
     return;
   }
@@ -905,7 +1076,7 @@ window.__onMediaUpdate = function(d) {
     if (d.roman_map) state.romanMap = d.roman_map;
     state.lrcData = parseLrc(state.rawLrc, state.romanMap, state.settings.roman_mode);
     state.curIndex = -1;
-    state.renderedIndex = -99;
+    renderSongTrack();
     updateHeaderInfo();
     return;
   }
@@ -917,7 +1088,7 @@ window.__onMediaUpdate = function(d) {
     state.romanMap = d.roman_map || {};
     state.lrcData = state.rawLrc ? parseLrc(state.rawLrc, state.romanMap, state.settings.roman_mode) : [];
     state.curIndex = -1;
-    state.renderedIndex = -99;
+    renderSongTrack();
     const clbl = document.getElementById("cycle-lrc-lbl");
     if (clbl) clbl.textContent = t("cycle_idle");
     updateHeaderInfo();
@@ -930,7 +1101,7 @@ window.__onMediaUpdate = function(d) {
     if (d.roman_map) state.romanMap = d.roman_map;
     state.lrcData = parseLrc(state.rawLrc, state.romanMap, state.settings.roman_mode);
     state.curIndex = -1;
-    state.renderedIndex = -99;
+    renderSongTrack();
   }
   updateHeaderInfo();
 };
@@ -975,7 +1146,7 @@ document.getElementById("open-lrc-btn").addEventListener("click", async () => {
     state.romanMap = {};
     state.lrcData = parseLrc(txt, {}, state.settings.roman_mode);
     state.curIndex = -1;
-    state.renderedIndex = -99;
+    renderSongTrack();
   }
 });
 document.getElementById("cycle-lrc-btn").addEventListener("click", async () => {
@@ -992,7 +1163,7 @@ document.getElementById("cycle-lrc-btn").addEventListener("click", async () => {
       state.romanMap = res.roman_map || {};
       state.lrcData = parseLrc(res.lyrics, state.romanMap, state.settings.roman_mode);
       state.curIndex = -1;
-      state.renderedIndex = -99;
+      renderSongTrack();
       lbl.textContent = `${t("cycle_idle")} (${res.index}/${res.total})`;
     } else if (res && res.unchanged) {
       const onlyMsg = t("cycle_only_one");
@@ -1017,6 +1188,12 @@ document.getElementById("listen-btn").addEventListener("click", async () => {
 });
 
 // Settings Window
+document.getElementById("btn-bg").addEventListener("click", async () => {
+  if (!window.toggleSolidBg) return;
+  state.settings.solid_bg = !!(await window.toggleSolidBg());
+  updateBgButton();
+  requestAnimationFrame(() => { positionTrack(true); reportHitRects(); });
+});
 document.getElementById("btn-settings").addEventListener("click", () => {
   window.openSettings && window.openSettings();
 });
@@ -1043,11 +1220,11 @@ window.__applyPreview = function(s) {
   if (state.settings.roman_mode !== oldRoman && state.rawLrc) {
     state.lrcData = parseLrc(state.rawLrc, state.romanMap, state.settings.roman_mode);
     state.curIndex = -1;
-    state.renderedIndex = -99;
+    renderSongTrack();
   }
 };
 
-window.addEventListener("resize", () => requestAnimationFrame(reportHitRects));
+window.addEventListener("resize", () => requestAnimationFrame(() => { positionTrack(true); reportHitRects(); }));
 
 window.addEventListener("DOMContentLoaded", async () => {
   const init = await window.getInitState();
@@ -1055,6 +1232,13 @@ window.addEventListener("DOMContentLoaded", async () => {
     state.settings = { ...state.settings, ...init.settings };
     state.listenMode = state.settings.audio_listen_mode || "auto";
     applyVisual(state.settings);
+  }
+  const area = document.getElementById("lyrics-area");
+  if (window.ResizeObserver && area) {
+    new ResizeObserver(() => {
+      positionTrack(true);
+      requestAnimationFrame(reportHitRects);
+    }).observe(area);
   }
   updateHeaderInfo();
   requestAnimationFrame(tickKaraoke);

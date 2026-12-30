@@ -26,6 +26,8 @@ type Settings struct {
 	ColorPassive       string `json:"color_passive"`
 	ColorStroke        string `json:"color_stroke"`
 	StrokeEnabled      bool   `json:"stroke_enabled"`
+	SolidBg            bool   `json:"solid_bg"` // ponytail: zero value false keeps existing settings.json transparent by default
+	LineGap            int    `json:"line_gap"` // ponytail: no *int needed; DefaultSettings pre-seeds 2 before Unmarshal
 	RomanMode          string `json:"roman_mode"`
 	AudioListenMode    string `json:"audio_listen_mode"`
 	Language           string `json:"language"`
@@ -44,6 +46,7 @@ func DefaultSettings() Settings {
 		ColorPassive: "#ffffff",
 		ColorStroke:     "#000000",
 		StrokeEnabled:   false,
+		LineGap:         2,
 		RomanMode:       "below",
 		AudioListenMode: "auto",
 		Language:        "id",
@@ -99,6 +102,11 @@ func LoadSettings(dataDir string) Settings {
 	}
 	if s.FontSize < 8 {
 		s.FontSize = 12
+	}
+	if s.LineGap < 0 {
+		s.LineGap = 0
+	} else if s.LineGap > 32 {
+		s.LineGap = 32
 	}
 	if s.ColorActive == "" {
 		s.ColorActive = "#e2832b"

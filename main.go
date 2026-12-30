@@ -516,6 +516,15 @@ func main() {
 		return next
 	})
 
+	_ = w.Bind("toggleSolidBg", func() bool {
+		mu.Lock()
+		settings.SolidBg = !settings.SolidBg
+		sCopy := settings
+		mu.Unlock()
+		SaveSettings(dataDir, sCopy)
+		return sCopy.SolidBg
+	})
+
 	_ = w.Bind("listenNow", func() {
 		recognizer.TriggerNow()
 	})
@@ -779,6 +788,7 @@ func main() {
 				newS.PosY = settings.PosY
 				newS.Width = settings.Width
 				newS.Height = settings.Height
+				newS.SolidBg = settings.SolidBg
 				settings = newS
 				lrcSnapshot := curRawLrc
 				tSnap, aSnap := curTitle, curArtist

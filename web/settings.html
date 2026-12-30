@@ -179,6 +179,14 @@
           <button class="size-btn" id="set-size-inc">+</button>
         </div>
       </div>
+      <div>
+        <div class="field-label" id="lbl-line-gap">Jarak Antar Lirik (px):</div>
+        <div class="size-row">
+          <button class="size-btn" id="set-gap-dec">-</button>
+          <span class="size-val" id="set-gap-val">2</span>
+          <button class="size-btn" id="set-gap-inc">+</button>
+        </div>
+      </div>
     </div>
 
     <div class="tab-pane" id="pane-warna">
@@ -243,6 +251,7 @@
 let s = {
   font_family: "Segoe UI",
   font_size: 12,
+  line_gap: 2,
   color_active: "#e2832b",
   color_passive: "#ffffff",
   color_stroke: "#000000",
@@ -264,6 +273,7 @@ const I18N = {
     lang: "Bahasa:",
     font: "Jenis Font:",
     size: "Ukuran Font:",
+    line_gap: "Jarak Antar Lirik (px):",
     col_active: "Lirik Aktif:",
     col_passive: "Lirik Pasif:",
     stroke: "Aktifkan Garis Tepi",
@@ -305,6 +315,7 @@ const I18N = {
     lang: "Language:",
     font: "Font Family:",
     size: "Font Size:",
+    line_gap: "Line Spacing (px):",
     col_active: "Active Lyrics:",
     col_passive: "Passive Lyrics:",
     stroke: "Enable Text Outline",
@@ -354,6 +365,7 @@ function applyLang(lang) {
   document.getElementById("lbl-lang").textContent = t("lang");
   document.getElementById("lbl-font").textContent = t("font");
   document.getElementById("lbl-size").textContent = t("size");
+  document.getElementById("lbl-line-gap").textContent = t("line_gap");
   document.getElementById("lbl-col-active").textContent = t("col_active");
   document.getElementById("lbl-col-passive").textContent = t("col_passive");
   document.getElementById("lbl-stroke").textContent = t("stroke");
@@ -392,6 +404,7 @@ function populate(cfg) {
   document.getElementById("set-lang").value = (cfg.language === "en") ? "en" : "id";
   document.getElementById("set-font").value = cfg.font_family;
   document.getElementById("set-size-val").textContent = cfg.font_size;
+  document.getElementById("set-gap-val").textContent = (cfg.line_gap !== undefined && cfg.line_gap !== null) ? cfg.line_gap : 2;
   document.getElementById("set-col-active").value = cfg.color_active;
   document.getElementById("set-col-passive").value = cfg.color_passive;
   document.getElementById("set-col-stroke").value = cfg.color_stroke;
@@ -450,6 +463,16 @@ document.getElementById("set-size-dec").addEventListener("click", () => {
 document.getElementById("set-size-inc").addEventListener("click", () => {
   s.font_size = Math.min(48, s.font_size + 1);
   document.getElementById("set-size-val").textContent = s.font_size;
+  pushPreview();
+});
+document.getElementById("set-gap-dec").addEventListener("click", () => {
+  s.line_gap = Math.max(0, (s.line_gap ?? 2) - 1);
+  document.getElementById("set-gap-val").textContent = s.line_gap;
+  pushPreview();
+});
+document.getElementById("set-gap-inc").addEventListener("click", () => {
+  s.line_gap = Math.min(32, (s.line_gap ?? 2) + 1);
+  document.getElementById("set-gap-val").textContent = s.line_gap;
   pushPreview();
 });
 ["active", "passive", "stroke"].forEach(k => {
