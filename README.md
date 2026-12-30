@@ -49,7 +49,7 @@ Lyrix shows the lyrics of whatever you are playing on top of other apps without 
 - 🎨 **Customizable**: font, size, colors, optional outline, and per-song timing offset.
 - 🌐 **Bilingual UI**: Bahasa Indonesia and English.
 - ⬆️ **In-app updates** from GitHub Releases.
-
+<!-- 
 ## Screenshots
 
 <h3 align="center">✨ Transparent Overlay</h3>
@@ -72,7 +72,7 @@ Lyrix shows the lyrics of whatever you are playing on top of other apps without 
 
 <h3 align="center">⚙️ Settings</h3>
 <p align="center">Tune fonts, colors, and lyrics to your taste.</p>
-<p align="center"><img src="docs/settings.png" alt="Settings" width="420"/></p>
+<p align="center"><img src="docs/settings.png" alt="Settings" width="420"/></p> -->
 
 ## Quick Start
 
