@@ -38,6 +38,14 @@ https://github.com/user-attachments/assets/bf317525-d81e-49c8-b01a-bdca3bd8d516
 ---
 
 Lyrix menampilkan lirik lagu yang sedang diputar di atas aplikasi lain tanpa mengganggu kerja. Area kosong bisa diklik tembus; klik teks liriknya untuk memunculkan kontrol. Dibuat dengan **Go** dan **WebView2**, hasilnya satu file `.exe` sekitar 8 MB, tanpa FFmpeg dan tanpa compiler C.
+<br><br>
+<p align="center">
+  <a href="https://github.com/fahroziii/Lyrix/releases/latest">
+    <img src="https://img.shields.io/badge/Unduh_Versi_Terbaru-Windows_x64-e2832b?style=for-the-badge&labelColor=24292e&logo=github&logoColor=white" alt="Unduh versi terbaru untuk Windows" height="38"/>
+  </a>
+  <br/>
+  <sub><code>Lyrix.exe</code> siap pakai sudah ada di dalam <code>.zip</code> — tidak perlu <code>git clone</code> atau build.</sub>
+</p>
 
 ## Fitur
 
