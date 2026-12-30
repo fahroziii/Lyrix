@@ -181,6 +181,9 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
+    /* ponytail: bottom fade always on for continuous scroll; top fade enabled only when tall */
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
   }
   #lyrics-area.expanded #lyrics-clip {
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 84%, transparent 100%);
@@ -837,28 +840,26 @@ function positionTrack(instant) {
   const gapPx = Math.max(0, Number(state.settings.line_gap ?? 2) || 0);
   const slotH = Math.max(20, activeH) + gapPx;
   const fitCount = Math.floor(areaH / slotH);
-  const isExpanded = isRomanPair ? (fitCount >= 2) : (fitCount >= 3);
+  const showPast = isRomanPair ? (fitCount >= 2) : (fitCount >= 3);
 
-  area.classList.toggle("expanded", isExpanded);
+  area.classList.toggle("expanded", showPast);
   for (let i = 0; i < entryEls.length; i++) {
     const el = entryEls[i];
     el.classList.toggle("is-active", i === idx);
-    let hidden = false;
-    if (!isExpanded) {
-      hidden = isRomanPair ? (i !== idx) : (i !== idx && i !== idx + 1);
-    }
-    el.classList.toggle("is-hidden", hidden);
+    // ponytail: always keep upcoming lines in scroll flow; only fade out past lines when window is short
+    el.classList.toggle("is-hidden", !showPast && i < idx);
   }
 
   let targetY = 0;
-  if (isExpanded) {
-    targetY = (areaH * 0.37) - (activeTop + activeH / 2);
+  if (showPast) {
+    const desiredTop = (areaH * 0.37) - (activeH / 2);
+    const minTop = Math.min(areaH * 0.14, 16);
+    targetY = Math.max(minTop, desiredTop) - activeTop;
   } else if (isRomanPair) {
-    targetY = (areaH - activeH) / 2 - activeTop;
+    targetY = Math.max(4, (areaH - activeH) / 2) - activeTop;
   } else {
-    const nextEl = entryEls[idx + 1];
-    const blockH = nextEl ? (nextEl.offsetTop + nextEl.offsetHeight - activeTop) : activeH;
-    targetY = (areaH - blockH) / 2 - activeTop;
+    const topPad = Math.max(6, Math.min(areaH * 0.28, (areaH - activeH * 2 - gapPx) / 2));
+    targetY = topPad - activeTop;
   }
 
   const tf = `translateY(${Math.round(targetY)}px)`;
