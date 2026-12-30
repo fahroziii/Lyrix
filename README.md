@@ -38,7 +38,8 @@ https://github.com/user-attachments/assets/bf317525-d81e-49c8-b01a-bdca3bd8d516
 ---
 
 Lyrix shows the lyrics of whatever you are playing on top of other apps without getting in your way. Empty space passes clicks through; click the lyric text to reveal the controls. Built with **Go** and **WebView2**, it ships as a single ~8 MB `.exe`, with no FFmpeg and no C compiler.
-<p>
+<br><br>
+<p align="center">
   <a href="https://github.com/fahroziii/Lyrix/releases/latest">
     <img src="https://img.shields.io/badge/Download_Latest-Windows_x64-e2832b?style=for-the-badge&labelColor=24292e&logo=github&logoColor=white" alt="Download latest for Windows" height="38"/>
   </a>
